@@ -4,7 +4,9 @@
 #include "entities.h"
 
 // Click handling
-void HandleItemClicks(const Item *items, int itemCount, Vector2 virtualMouse);
+
+void HandleItemClicks(Item *items, int *itemCount, Item *inventoryItems,
+                      int *inventoryItemCount, Vector2 virtualMouse);
 void HandlePersonClicks(const Person *persons, int personCount,
                         Vector2 virtualMouse);
 void HandleInventoryItemClicks(const Item *items, int *itemCount,

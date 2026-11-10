@@ -71,7 +71,8 @@ int main(void) {
     DrawCurrentItemToRenderTexture(target, &currentItem, virtualMouse);
 
     // Click handling — no indices passed
-    HandleItemClicks(items, room.itemCount, virtualMouse);
+    HandleItemClicks(items, &room.itemCount, inventoryItems,
+                     &inventory.itemCount, virtualMouse);
     HandlePersonClicks(persons, room.personCount, virtualMouse);
     HandleInventoryItemClicks(inventoryItems, &inventory.itemCount, &inventory,
                               virtualMouse, &currentItem);

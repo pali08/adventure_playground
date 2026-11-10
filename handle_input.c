@@ -4,12 +4,14 @@
 #include "raylib.h"
 #include <math.h>
 #include <stdint.h>
+#include <string.h>
 
-void HandleItemClicks(const Item *items, int itemCount, Vector2 virtualMouse) {
+void HandleItemClicks(Item *items, int *itemCount, Item *inventoryItems,
+                      int *inventoryItemCount, Vector2 virtualMouse) {
   if (!IsMouseButtonPressed(MOUSE_LEFT_BUTTON))
     return;
 
-  for (int i = 0; i < itemCount; i++) {
+  for (int i = 0; i < *itemCount; i++) {
     const Animation *anim = &items[i].anim;
     if (!anim->active || anim->frames.animFrameCount == 0)
       continue;
@@ -28,7 +30,19 @@ void HandleItemClicks(const Item *items, int itemCount, Vector2 virtualMouse) {
         uint8_t *pixels = (uint8_t *)img.data;
         uint8_t alpha = pixels[(py * img.width + px) * 4 + 3];
         if (alpha > 128) {
-          TraceLog(LOG_INFO, "click on item %d: %s", i, items[i].name);
+          // TraceLog(LOG_INFO, "click on item %d: %s", i, items[i].name);
+          if (strcmp(items[i].type, "takeable") == 0) {
+            // Temporary item to transfer
+            Item takenItem = items[i];
+            TraceLog(LOG_INFO, "click on item %d: %s", i, takenItem.name);
+            // Remove from room
+            RemoveItem(items, itemCount, i);
+            // Add to inventory
+            AddItem(inventoryItems, inventoryItemCount, MAX_INVENTORY_ITEMS,
+                    &takenItem);
+            TraceLog(LOG_INFO, "Taken item '%b' → inventory",
+                     takenItem.anim.active);
+          }
         }
       }
     }
