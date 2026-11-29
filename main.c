@@ -7,6 +7,7 @@
 #include "rendering.h"
 #include "screen_setup.h"
 #include <stdio.h>
+#include <string.h>
 
 int main(void) {
   unsigned short *size = get_screen_size();
@@ -23,6 +24,8 @@ int main(void) {
   Room room = {0};
   Inventory inventory = {0};
   Item currentItem = {0};
+  bool roomSwitchRequested = false;
+  char nextRoomName[MAX_NAME_LEN] = {0};
 
   LoadRoom(ASSETS_ROOMS_DIR "/descriptions_nadr.json", &room, items,
            room.invisibleItems, MAX_ITEMS, MAX_ITEMS, persons,
@@ -71,8 +74,9 @@ int main(void) {
     DrawCurrentItemToRenderTexture(target, &currentItem, virtualMouse);
 
     // Click handling — no indices passed
-    HandleItemClicks(items, &room.itemCount, inventoryItems,
-                     &inventory.itemCount, virtualMouse);
+    HandleItemClicks(items, persons, &room, &background, &room.itemCount, inventoryItems,
+                     &inventory.itemCount, virtualMouse, &roomSwitchRequested,
+                     nextRoomName);
     HandlePersonClicks(persons, room.personCount, virtualMouse);
     HandleInventoryItemClicks(inventoryItems, &inventory.itemCount, &inventory,
                               virtualMouse, &currentItem);

@@ -4,10 +4,50 @@
 #include "raylib.h"
 #include <math.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
-void HandleItemClicks(Item *items, int *itemCount, Item *inventoryItems,
-                      int *inventoryItemCount, Vector2 virtualMouse) {
+void ResetDataOnRoomSwitch(bool *roomSwitchRequested,
+                           char *nextRoomName, Room *room,
+                           Item *items, Person *persons,
+                           Texture2D *background) {
+  if (*roomSwitchRequested && nextRoomName[0]) {
+    TraceLog(LOG_INFO, "resetting asdf");
+    // Reset entities (clear arrays and counts)
+    memset(items, 0, sizeof(Item) * MAX_ITEMS);
+    memset(persons, 0, sizeof(Person) * MAX_PERSONS);
+    // memset(inventoryItems, 0, sizeof(Item) * MAX_INVENTORY_ITEMS);
+
+    room->itemCount = 0;
+    room->personCount = 0;
+    room->invisibleItemCount = 0;
+    room->invisiblePersonCount = 0;
+
+    char roomPath[MAX_PATH_LEN];
+    snprintf(roomPath, sizeof(roomPath),
+             ASSETS_ROOMS_DIR "/descriptions_%s.json", nextRoomName);
+
+    LoadRoom(roomPath, room, items, room->invisibleItems, MAX_ITEMS, MAX_ITEMS,
+             persons, room->invisiblePersons, MAX_PERSONS, MAX_PERSONS);
+
+    // Re-load background
+    char bgPath[MAX_PATH_LEN];
+    snprintf(bgPath, sizeof(bgPath), "%s/%s", ASSETS_BACKGROUNDS_DIR,
+             room->background);
+    if (IsTextureValid(*background))
+      UnloadTexture(*background);
+    *background = LoadTexture(bgPath);
+
+    *roomSwitchRequested = false;
+    nextRoomName[0] = '\0';
+  }
+}
+
+void HandleItemClicks(Item *items, Person *persons, Room *room,
+                      Texture2D *background, int *itemCount,
+                      Item *inventoryItems, int *inventoryItemCount,
+                      Vector2 virtualMouse, bool *roomSwitchRequested,
+                      char *nextRoomName) {
   if (!IsMouseButtonPressed(MOUSE_LEFT_BUTTON))
     return;
 
@@ -16,7 +56,7 @@ void HandleItemClicks(Item *items, int *itemCount, Item *inventoryItems,
     if (!anim->active || anim->frames.animFrameCount == 0)
       continue;
 
-    int idx = anim->animIndex; // ← use stored index
+    int idx = anim->animIndex;
 
     Vector2 size = anim->frames.animSizes[idx];
     if (virtualMouse.x >= anim->position.x &&
@@ -30,18 +70,34 @@ void HandleItemClicks(Item *items, int *itemCount, Item *inventoryItems,
         uint8_t *pixels = (uint8_t *)img.data;
         uint8_t alpha = pixels[(py * img.width + px) * 4 + 3];
         if (alpha > 128) {
-          // TraceLog(LOG_INFO, "click on item %d: %s", i, items[i].name);
           if (strcmp(items[i].type, "takeable") == 0) {
-            // Temporary item to transfer
             Item takenItem = items[i];
             TraceLog(LOG_INFO, "click on item %d: %s", i, takenItem.name);
-            // Remove from room
             RemoveItem(items, itemCount, i);
-            // Add to inventory
             AddItem(inventoryItems, inventoryItemCount, MAX_INVENTORY_ITEMS,
                     &takenItem);
             TraceLog(LOG_INFO, "Taken item '%b' → inventory",
                      takenItem.anim.active);
+          } else if (strncmp(items[i].type, "door", 4) == 0) {
+            char typeCopy[MAX_TYPE_LEN];
+            strncpy(typeCopy, items[i].type, MAX_TYPE_LEN - 1);
+            typeCopy[MAX_TYPE_LEN - 1] = '\0';
+
+            char *itemTypeSplitted = strtok(typeCopy, " ");
+            if (itemTypeSplitted) {
+              itemTypeSplitted = strtok(NULL, " ");
+            } // skip "door"
+            if (itemTypeSplitted) {
+              itemTypeSplitted = strtok(NULL, " ");
+            } // skip "to"
+            if (itemTypeSplitted) {
+              strncpy(nextRoomName, itemTypeSplitted, MAX_NAME_LEN - 1);
+              nextRoomName[MAX_NAME_LEN - 1] = '\0';
+              *roomSwitchRequested = true;
+              TraceLog(LOG_INFO, "Room switch requested: %s", nextRoomName);
+              ResetDataOnRoomSwitch(roomSwitchRequested, nextRoomName, room,
+                                    items, persons, background);
+            }
           }
         }
       }

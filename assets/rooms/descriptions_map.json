@@ -1,6 +1,6 @@
 {
   "items": {
-    "dealers_house_icon.png": {
+    "dealers_house_icon": {
       "description": "Jít k dealerovi.",
       "coords": [
         0.18098958333333331,
@@ -26,7 +26,7 @@
       "modify_sound": "",
       "search_sound": ""
     },
-    "fighters_house.png": {
+    "fighters_house": {
       "description": "Jít za zápasníkem.",
       "coords": [
         0.7101562499999999,
@@ -52,7 +52,7 @@
       "modify_sound": "",
       "search_sound": ""
     },
-    "hradby_icon.png": {
+    "hradby_icon": {
       "description": "Jít k hradu.",
       "coords": [
         0.44791666666666663,
@@ -78,7 +78,7 @@
       "modify_sound": "",
       "search_sound": ""
     },
-    "koloseum_icon.png": {
+    "koloseum_icon": {
       "description": "Ke koloseu.",
       "coords": [
         0.43802083333333336,
@@ -104,7 +104,7 @@
       "modify_sound": "",
       "search_sound": ""
     },
-    "map_door_to_nadr.png": {
+    "map_door_to_nadr": {
       "description": "Jít na nádr.",
       "coords": [
         0.4239583333333333,
@@ -130,7 +130,7 @@
       "modify_sound": "",
       "search_sound": ""
     },
-    "laborka_icon.png": {
+    "laborka_icon": {
       "description": "Jít do laborky.",
       "coords": [
         0.047135416666666666,
@@ -156,7 +156,7 @@
       "modify_sound": "",
       "search_sound": ""
     },
-    "byt_obeti_icon.png": {
+    "byt_obeti_icon": {
       "description": "Jít do bytu oběti.",
       "coords": [
         0.6700520833333333,

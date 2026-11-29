@@ -1,0 +1,118 @@
+{
+  "items": {
+    "sipka": {
+      "description": "Zpět na nádr.",
+      "coords": [
+        0.9643229166666667,
+        0.9132602193419741
+      ],
+      "resize_factor": 1,
+      "visible": true,
+      "combinable_with": "",
+      "resulting_item_name": "",
+      "type": "door to nadr",
+      "take_message": "",
+      "combine_message": "",
+      "make_some_other_item_in_room_takeable": null,
+      "uncombinable_with": "",
+      "uncombinable_message": "",
+      "is_modified_by": "",
+      "modifies_item": "",
+      "modification_resulting_item_name": "",
+      "modification_message": "",
+      "return_to_inventory_after_combine": "",
+      "take_sound": "",
+      "combine_sound": "",
+      "modify_sound": "",
+      "search_sound": ""
+    }
+  },
+  "persons": {
+    "lekarnice": {
+      "description": "Promluvit s lékarnicí.",
+      "coords": [
+        0.4041666666666667,
+        0.01894317048853439
+      ],
+      "visible": true,
+      "combinable_with": "",
+      "dialogue": {
+        "intro": {
+          "person_line": "Dobrý den, tak co to bude?",
+          "answers": {
+            "1": {
+              "answer": "Ale nic, jenom se rozhlížím.",
+              "next": "dejte_vedet_az_vyberete",
+              "action": null,
+              "visible": true
+            },
+            "2": {
+              "answer": "Chtěl bych nějaké uspávadlo.",
+              "next": "uspavadlo",
+              "action": null,
+              "visible": false
+            }
+          }
+        },
+        "dejte_vedet_az_vyberete": {
+          "person_line": "Jasně až se dorozhlížíte, dejte vědět."
+        },
+        "uspavadlo": {
+          "person_line": "Jasně, prodám vám Xanax, ukažte mi prosím recept.",
+          "answers": {
+            "1": {
+              "answer": "No já jaksi nemám recept.",
+              "next": "xanax_no_recept",
+              "action": null,
+              "visible": true,
+              "visited_person_line": "Tak máte ten recept?"
+            },
+            "2": {
+              "answer": "Dneska nám sněží",
+              "next": "snezi",
+              "action": null,
+              "visible": false,
+              "visited_person_line": "Pst, to už jsme přeci pořešili, ne?"
+            }
+          }
+        },
+        "xanax_no_recept": {
+          "person_line": "Tak jaksi přijdťe až ho budete mít.",
+          "answers": {
+            "1": {
+              "answer": null,
+              "next": null,
+              "action": {
+                "add_dialogue_item_other_room": {
+                  "room": "nadr",
+                  "person": "smazka",
+                  "stage": "intro",
+                  "answer": "2"
+                }
+              },
+              "visible": true,
+              "visited_person_line": "Tak jaksi přijdťe až ho budete mít."
+            }
+          }
+        },
+        "snezi": {
+          "person_line": "Jo, tak tady to máte <Prodá ti Xanax>.",
+          "answers": {
+            "1": {
+              "answer": null,
+              "next": null,
+              "action": {
+                "add_item_to_inventory": "xanax.png"
+              },
+              "visible": false,
+              "visited_person_line": "Už jsem vám ho přeci prodala."
+            }
+          }
+        }
+      },
+      "img_duration": 120
+    }
+  },
+  "background": "drugstore.png",
+  "sound": null
+}

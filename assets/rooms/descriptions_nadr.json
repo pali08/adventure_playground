@@ -10,7 +10,7 @@
       "visible": true,
       "combinable_with": "",
       "resulting_item_name": "",
-      "type": "searchable:navstevnicka_karticka.png",
+      "type": "searchable:navstevnicka_karticka",
       "take_message": "Prohledal jsi tělo zemřelého a našel jsi kartičku s obrázkem nějakého hradu a nápisem návštěva. Týpek měl u sebe taky lístek \"se zprávou: \"nezapomeň vyvenčit Freddieho\" - to bude asi pejsek.",
       "combine_message": "",
       "make_some_other_item_in_room_takeable": null,
@@ -88,7 +88,7 @@
       "visible": true,
       "combinable_with": "",
       "resulting_item_name": "",
-      "type": "searchable:zemla.png:zemla2.png:cocaine.png",
+      "type": "searchable:zemla:zemla2:cocaine",
       "take_message": "Prohledal jsi koš a našel jsi nějakou salámovou housku a, div se světe, hrudu kokaínu - asi to tam někdo zahodil při osobní kontrole.",
       "combine_message": "",
       "make_some_other_item_in_room_takeable": null,
@@ -189,7 +189,7 @@
               "visible": true,
               "visible_if_item_exists_other_room": {
                 "room": "chodba_bytu_obeti_during",
-                "item": "skrin_pojistky_open_switch_down.png"
+                "item": "skrin_pojistky_open_switch_down"
               }
             }
           }
@@ -206,11 +206,11 @@
               "action": {
                 "swap_inv_item_for_other_room_item": [
                   "map",
-                  "zemla.png",
-                  "hradby_icon.png"
+                  "zemla",
+                  "hradby_icon"
                 ],
                 "items_that_must_be_in_inventory_for_action": [
-                  "navstevnicka_karticka.png"
+                  "navstevnicka_karticka"
                 ]
               },
               "visited_person_line": "Už jsem vám to přeci ukázal, ne?",
@@ -240,10 +240,10 @@
                   "room": "chodba_bytu_obeti_after",
                   "person": "homeless_stealing",
                   "condition_item_exists": {
-                    "item": "skrin_pojistky_open_switch_down.png",
+                    "item": "skrin_pojistky_open_switch_down",
                     "room": "chodba_bytu_obeti_during"
                   },
-                  "plus_modify_door_item": "byt_obeti_icon.png",
+                  "plus_modify_door_item": "byt_obeti_icon",
                   "plus_modify_door_room": "map",
                   "plus_modify_door_new_room": "chodba_bytu_obeti_after"
                 }
