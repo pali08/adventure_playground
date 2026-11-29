@@ -7,7 +7,6 @@
 #include "rendering.h"
 #include "screen_setup.h"
 #include <stdio.h>
-#include <string.h>
 
 int main(void) {
   unsigned short *size = get_screen_size();
