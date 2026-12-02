@@ -46,7 +46,7 @@ void HandleItemClicks(Item *items, Person *persons, Room *room,
                       Texture2D *background, int *itemCount,
                       Item *inventoryItems, int *inventoryItemCount,
                       Vector2 virtualMouse, bool *roomSwitchRequested,
-                      char *nextRoomName) {
+                      char *nextRoomName, Item *currentItem) {
   if (!IsMouseButtonPressed(MOUSE_LEFT_BUTTON))
     return;
 
@@ -69,6 +69,11 @@ void HandleItemClicks(Item *items, Person *persons, Room *room,
         uint8_t *pixels = (uint8_t *)img.data;
         uint8_t alpha = pixels[(py * img.width + px) * 4 + 3];
         if (alpha > 128) {
+          if (currentItem->name[0] != '\0') {
+            CombineItemsInRoomAndInventory(items, itemCount, room, currentItem,
+                                           i);
+            continue; // skip further handling for this click
+          }
           if (strcmp(items[i].type, "takeable") == 0) {
             Item takenItem = items[i];
             TraceLog(LOG_INFO, "click on item %d: %s", i, takenItem.name);
@@ -211,69 +216,8 @@ void HandleInventoryItemClicks(Item *items, int *itemCount,
 
           // STEP 2: Only if currentItem is held, try combine
           if (currentItem->name[0] != '\0') {
-            Item tempA = *currentItem; // safe copy
-            Item tempB = items[i];     // safe copy
-            bool A_matches_B = tempA.combinable_with[0] &&
-                               strcmp(tempA.combinable_with, tempB.name) == 0;
-            bool B_matches_A = tempB.combinable_with[0] &&
-                               strcmp(tempB.combinable_with, tempA.name) == 0;
-            if (A_matches_B || B_matches_A) {
-              char resultingName[MAX_NAME_LEN] = {0};
-              char *resultA = tempA.resulting_item_name;
-              char *resultB = tempB.resulting_item_name;
-              // Only one should define, or both same
-              if (resultA[0] && resultB[0] && strcmp(resultA, resultB) != 0) {
-                TraceLog(
-                    LOG_WARNING,
-                    "Inconsistent resulting_item_name between '%s' and '%s'",
-                    tempA.name, tempB.name);
-                continue;
-              } else if (resultA[0]) {
-                strncpy(resultingName, resultA, MAX_NAME_LEN - 1);
-                resultingName[MAX_NAME_LEN - 1] = '\0';
-              } else if (resultB[0]) {
-                strncpy(resultingName, resultB, MAX_NAME_LEN - 1);
-                resultingName[MAX_NAME_LEN - 1] = '\0';
-              } else {
-                TraceLog(LOG_WARNING, "No resulting_item_name for '%s' + '%s'",
-                         tempA.name, tempB.name);
-                continue;
-              }
-
-              // Look for resulting item in invisibleItems
-              Item *resultingItem = NULL;
-              for (int k = 0; k < inventory->invisibleItemCount; k++) {
-                if (strcmp(inventory->invisibleItems[k].name, resultingName) ==
-                    0) {
-                  resultingItem = &inventory->invisibleItems[k];
-                  break;
-                }
-              }
-              if (!resultingItem) {
-                TraceLog(LOG_WARNING,
-                         "Resulting item '%s' not in invisibleItems",
-                         resultingName);
-                continue;
-              }
-              RemoveItem(items, itemCount, i);
-              *currentItem = (Item){0};
-              // 3. Add result to items[]
-              AddItem(items, itemCount, MAX_INVENTORY_ITEMS, resultingItem);
-              // 4. Remove both input items from invisibleItems (if present)
-              for (int k = 0; k < inventory->invisibleItemCount; k++) {
-                bool matchesA =
-                    tempA.name[0] &&
-                    strcmp(tempA.name, inventory->invisibleItems[k].name) == 0;
-                bool matchesB =
-                    tempB.name[0] &&
-                    strcmp(tempB.name, inventory->invisibleItems[k].name) == 0;
-                if (matchesA || matchesB) {
-                  RemoveItem(inventory->invisibleItems,
-                             &inventory->invisibleItemCount, k);
-                  k--;
-                }
-              }
-            }
+            CombineItemsInInventory(items, itemCount, inventory, virtualMouse,
+                                    currentItem, i);
           }
         }
       }

@@ -142,3 +142,140 @@ void ReturnItemToInventory(Item *items, int *itemCount, int maxItems,
   AddItem(items, itemCount, maxItems, currentItem);
   *currentItem = (Item){0};
 }
+
+void CombineItemsInInventory(Item *items, int *itemCount, Inventory *inventory,
+                             Vector2 virtualMouse, Item *currentItem, int i) {
+  if (currentItem->name[0] != '\0') {
+    Item tempA = *currentItem; // safe copy
+    Item tempB = items[i];     // safe copy
+    bool A_matches_B = tempA.combinable_with[0] &&
+                       strcmp(tempA.combinable_with, tempB.name) == 0;
+    bool B_matches_A = tempB.combinable_with[0] &&
+                       strcmp(tempB.combinable_with, tempA.name) == 0;
+    if (A_matches_B || B_matches_A) {
+      char resultingName[MAX_NAME_LEN] = {0};
+      char *resultA = tempA.resulting_item_name;
+      char *resultB = tempB.resulting_item_name;
+      // Only one should define, or both same
+      if (resultA[0] && resultB[0] && strcmp(resultA, resultB) != 0) {
+        TraceLog(LOG_WARNING,
+                 "Inconsistent resulting_item_name between '%s' and '%s'",
+                 tempA.name, tempB.name);
+        return;
+      } else if (resultA[0]) {
+        strncpy(resultingName, resultA, MAX_NAME_LEN - 1);
+        resultingName[MAX_NAME_LEN - 1] = '\0';
+      } else if (resultB[0]) {
+        strncpy(resultingName, resultB, MAX_NAME_LEN - 1);
+        resultingName[MAX_NAME_LEN - 1] = '\0';
+      } else {
+        TraceLog(LOG_WARNING, "No resulting_item_name for '%s' + '%s'",
+                 tempA.name, tempB.name);
+        return;
+      }
+
+      // Look for resulting item in invisibleItems
+      Item *resultingItem = NULL;
+      for (int k = 0; k < inventory->invisibleItemCount; k++) {
+        if (strcmp(inventory->invisibleItems[k].name, resultingName) == 0) {
+          resultingItem = &inventory->invisibleItems[k];
+          break;
+        }
+      }
+      if (!resultingItem) {
+        TraceLog(LOG_WARNING, "Resulting item '%s' not in invisibleItems",
+                 resultingName);
+        return;
+      }
+      RemoveItem(items, itemCount, i);
+      *currentItem = (Item){0};
+      // 3. Add result to items[]
+      AddItem(items, itemCount, MAX_INVENTORY_ITEMS, resultingItem);
+      // 4. Remove both input items from invisibleItems (if present)
+      for (int k = 0; k < inventory->invisibleItemCount; k++) {
+        bool matchesA =
+            tempA.name[0] &&
+            strcmp(tempA.name, inventory->invisibleItems[k].name) == 0;
+        bool matchesB =
+            tempB.name[0] &&
+            strcmp(tempB.name, inventory->invisibleItems[k].name) == 0;
+        if (matchesA || matchesB) {
+          RemoveItem(inventory->invisibleItems, &inventory->invisibleItemCount,
+                     k);
+          k--;
+        }
+      }
+    }
+  }
+}
+
+void CombineItemsInRoomAndInventory(Item *items, int *itemCount, Room *room,
+                                    Item *currentItem, int clickedItemIndex) {
+  if (currentItem->name[0] == '\0' || clickedItemIndex < 0 ||
+      clickedItemIndex >= *itemCount)
+    return;
+
+  Item *itemA = currentItem;
+  Item *itemB = &items[clickedItemIndex];
+
+  bool A_matches_B = itemA->combinable_with[0] &&
+                     strcmp(itemA->combinable_with, itemB->name) == 0;
+  bool B_matches_A = itemB->combinable_with[0] &&
+                     strcmp(itemB->combinable_with, itemA->name) == 0;
+
+  if (!A_matches_B && !B_matches_A) {
+    return;
+  }
+
+  // Get resulting name
+  char resultingName[MAX_NAME_LEN] = {0};
+  char *resultA = itemA->resulting_item_name;
+  char *resultB = itemB->resulting_item_name;
+
+  if ((resultA[0] && resultB[0]) && strcmp(resultA, resultB) != 0) {
+    TraceLog(LOG_WARNING,
+             "Inconsistent resulting_item_name between '%s' and '%s'",
+             itemA->name, itemB->name);
+    return;
+  } else if (resultA[0]) {
+    strncpy(resultingName, resultA, MAX_NAME_LEN - 1);
+    resultingName[MAX_NAME_LEN - 1] = '\0';
+  } else if (resultB[0]) {
+    strncpy(resultingName, resultB, MAX_NAME_LEN - 1);
+    resultingName[MAX_NAME_LEN - 1] = '\0';
+  } else {
+    TraceLog(LOG_WARNING, "No resulting_item_name for '%s' + '%s'", itemA->name,
+             itemB->name);
+    return;
+  }
+
+  // Search for resulting item in room.invisibleItems
+  int resultingIndex = -1;
+  for (int k = 0; k < room->invisibleItemCount; k++) {
+    if (strcmp(room->invisibleItems[k].name, resultingName) == 0) {
+      resultingIndex = k;
+      break;
+    }
+  }
+
+  if (resultingIndex < 0) {
+    TraceLog(LOG_WARNING,
+             "Resulting item '%s' not found in room.invisibleItems",
+             resultingName);
+    return;
+  }
+
+  Item *resultingItem = &room->invisibleItems[resultingIndex];
+
+  // Add resulting item to items[]
+  AddItem(items, itemCount, MAX_ITEMS, resultingItem);
+
+  // Remove clicked item from items[] and room.items (same index)
+  RemoveItem(items, itemCount, clickedItemIndex);
+
+  // Remove resulting item from room.invisibleItems
+  RemoveItem(room->invisibleItems, &room->invisibleItemCount, resultingIndex);
+
+  // Clear currentItem
+  *currentItem = (Item){0};
+}

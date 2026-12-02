@@ -75,7 +75,7 @@ int main(void) {
     // Click handling — no indices passed
     HandleItemClicks(items, persons, &room, &background, &room.itemCount,
                      inventoryItems, &inventory.itemCount, virtualMouse,
-                     &roomSwitchRequested, nextRoomName);
+                     &roomSwitchRequested, nextRoomName, &currentItem);
     HandlePersonClicks(persons, room.personCount, virtualMouse);
     HandleInventoryItemClicks(inventoryItems, &inventory.itemCount, &inventory,
                               virtualMouse, &currentItem);

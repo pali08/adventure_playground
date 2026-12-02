@@ -7,7 +7,7 @@
 
 void HandleItemClicks(Item *items, Person *persons, Room *room, Texture2D *background, int *itemCount, Item *inventoryItems,
                       int *inventoryItemCount, Vector2 virtualMouse,
-                      bool *roomSwitchRequested, char *nextRoomName);
+                      bool *roomSwitchRequested, char *nextRoomName, Item *currentItem);
 void HandlePersonClicks(const Person *persons, int personCount,
                         Vector2 virtualMouse);
 void HandleInventoryItemClicks(const Item *items, int *itemCount,
