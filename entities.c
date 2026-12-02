@@ -208,7 +208,15 @@ void CombineItemsInInventory(Item *items, int *itemCount, Inventory *inventory,
     }
   }
 }
-
+static void MakeItemTakeable(Item *items, int itemCount, const char *itemName) {
+  for (int k = 0; k < itemCount; k++) {
+    if (strcmp(items[k].name, itemName) == 0) {
+      strncpy(items[k].type, "takeable", MAX_TYPE_LEN - 1);
+      items[k].type[MAX_TYPE_LEN - 1] = '\0';
+      break;
+    }
+  }
+}
 void CombineItemsInRoomAndInventory(Item *items, int *itemCount, Room *room,
                                     Item *currentItem, int clickedItemIndex,
                                     Item *inventoryItems,
@@ -259,12 +267,20 @@ void CombineItemsInRoomAndInventory(Item *items, int *itemCount, Room *room,
       break;
     }
   }
-
   if (resultingIndex < 0) {
     TraceLog(LOG_WARNING,
              "Resulting item '%s' not found in room.invisibleItems",
              resultingName);
     return;
+  }
+
+  // Handle make_some_other_item_in_room_takeable
+  if (itemA->make_some_other_item_in_room_takeable[0]) {
+    MakeItemTakeable(items, *itemCount,
+                     itemA->make_some_other_item_in_room_takeable);
+  } else if (itemB->make_some_other_item_in_room_takeable[0]) {
+    MakeItemTakeable(items, *itemCount,
+                     itemB->make_some_other_item_in_room_takeable);
   }
 
   Item *resultingItem = &room->invisibleItems[resultingIndex];

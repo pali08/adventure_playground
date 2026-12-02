@@ -206,6 +206,7 @@ void HandleInventoryItemClicks(Item *items, int *itemCount,
         uint8_t alpha = pixels[(py * img.width + px) * 4 + 3];
         if (alpha > 128) {
           clickedIndex = i;
+          TraceLog(LOG_INFO, "click on invitem");
 
           // STEP 1: If currentItem is empty, take the item (only this!)
           if (currentItem->name[0] == '\0' &&

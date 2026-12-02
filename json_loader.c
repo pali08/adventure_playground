@@ -110,6 +110,10 @@ static void LoadItemFromJSON(const cJSON *itemObj, Item *items,
   CopyStr(temp.combine_message,
           cJSON_GetStringValue(cJSON_GetObjectItem(itemObj, "combine_message")),
           sizeof(temp.combine_message));
+  CopyStr(temp.make_some_other_item_in_room_takeable,
+          cJSON_GetStringValue(cJSON_GetObjectItem(
+              itemObj, "make_some_other_item_in_room_takeable")),
+          sizeof(temp.make_some_other_item_in_room_takeable));
 
   cJSON *returnToInv =
       cJSON_GetObjectItem(itemObj, "return_to_inventory_after_combine");
