@@ -78,13 +78,17 @@ void DrawInventoryToRenderTexture(RenderTexture2D target,
   if (!inventory || !items || itemCount <= 0)
     return;
 
-  int screenHeight = GetScreenHeight();
-  int cellSize = screenHeight / 10;
+  // ⚠️ Use render texture dimensions, NOT screen dimensions
+  int targetWidth = (int)target.texture.width;
+  int targetHeight = (int)target.texture.height;
+
+  int cellSize = targetHeight / 10;
   int gridHeight = inventory->rows * cellSize;
   int inventoryWidth = inventory->columns * cellSize;
 
-  int offsetX = (GetScreenWidth() - inventoryWidth) / 2;
-  int offsetY = INVENTORY_GRID_TOP_OFFSET;
+  // ⬅️ Center horizontally within the *render target*, not screen
+  int offsetX = (targetWidth - inventoryWidth) / 2;
+  int offsetY = INVENTORY_GRID_TOP_OFFSET; // This should be a small constant offset (e.g., 10)
 
   const int maxDrawSize =
       cellSize - INVENTORY_GRID_THICKNESS - INVENTORY_GRID_ITEM_PADDING;
