@@ -71,7 +71,7 @@ void HandleItemClicks(Item *items, Person *persons, Room *room,
         if (alpha > 128) {
           if (currentItem->name[0] != '\0') {
             CombineItemsInRoomAndInventory(items, itemCount, room, currentItem,
-                                           i);
+                                           i, inventoryItems, inventoryItemCount);
             continue; // skip further handling for this click
           }
           if (strcmp(items[i].type, "takeable") == 0) {

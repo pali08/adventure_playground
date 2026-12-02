@@ -210,7 +210,9 @@ void CombineItemsInInventory(Item *items, int *itemCount, Inventory *inventory,
 }
 
 void CombineItemsInRoomAndInventory(Item *items, int *itemCount, Room *room,
-                                    Item *currentItem, int clickedItemIndex) {
+                                    Item *currentItem, int clickedItemIndex,
+                                    Item *inventoryItems,
+                                    int *inventoryItemCount) {
   if (currentItem->name[0] == '\0' || clickedItemIndex < 0 ||
       clickedItemIndex >= *itemCount)
     return;
@@ -277,5 +279,10 @@ void CombineItemsInRoomAndInventory(Item *items, int *itemCount, Room *room,
   RemoveItem(room->invisibleItems, &room->invisibleItemCount, resultingIndex);
 
   // Clear currentItem
-  *currentItem = (Item){0};
+  if (currentItem->return_to_inventory_after_combine) {
+    ReturnItemToInventory(inventoryItems, inventoryItemCount,
+                          MAX_INVENTORY_ITEMS, currentItem);
+  } else {
+    *currentItem = (Item){0};
+  }
 }

@@ -99,6 +99,8 @@ void ReturnItemToInventory(Item *items, int *itemCount, int maxItems,
 void CombineItemsInInventory(Item *items, int *itemCount, Inventory *inventory,
                              Vector2 virtualMouse, Item *currentItem, int i);
 void CombineItemsInRoomAndInventory(Item *items, int *itemCount, Room *room,
-                                    Item *currentItem, int clickedItemIndex);
+                                    Item *currentItem, int clickedItemIndex,
+                                    Item *inventoryItems,
+                                    int *inventoryItemCount);
 
 #endif // ENTITIES_H
