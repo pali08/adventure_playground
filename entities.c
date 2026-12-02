@@ -3,6 +3,7 @@
 #include "constants.h"
 #include "json_loader.h"
 #include "raylib.h"
+#include <stdbool.h>
 
 // Replace SetFrame() with:
 static void UpdateAnimation(Animation *anim) {
@@ -82,20 +83,21 @@ void LoadInventory(const char *jsonFile, Inventory *inventory, Item *items,
              cJSON_GetErrorPtr());
     return;
   }
-
   LoadItemsFromJSONInventory(cJSON_GetObjectItem(root, "items"), inventory,
                              items, invisibleItems, maxItems,
                              maxInvisibleItems);
-
   cJSON_Delete(root);
 }
 
-bool AddItem(Item *items, int *itemCount, int maxItems, const Item *newItem) {
+bool AddItem(Item *items, int *itemCount, int maxItems, Item *newItem) {
   if (!items || !itemCount || !newItem)
     return false;
-  if (*itemCount >= maxItems)
+  if (*itemCount >= maxItems) {
+    TraceLog(LOG_WARNING, "Inventory full: cannot add '%s'", newItem->name);
     return false;
+  }
 
+  newItem->anim.active = true;
   items[*itemCount] = *newItem;
   (*itemCount)++;
   return true;

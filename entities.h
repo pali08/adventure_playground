@@ -84,7 +84,7 @@ void LoadRoom(const char *jsonFile, Room *room, Item *items,
               int maxInvisiblePersons);
 void LoadInventory(const char *jsonFile, Inventory *inventory, Item *items,
                    Item *invisibleItems, int maxItems, int maxInvisibleItems);
-bool AddItem(Item *items, int *itemCount, int maxItems, const Item *newItem);
+bool AddItem(Item *items, int *itemCount, int maxItems, Item *newItem);
 
 bool AddPerson(Person *persons, int *personCount, int maxPersons,
                const Person *newPerson);

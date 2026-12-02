@@ -11,7 +11,7 @@ void HandleItemClicks(Item *items, Person *persons, Room *room, Texture2D *backg
 void HandlePersonClicks(const Person *persons, int personCount,
                         Vector2 virtualMouse);
 void HandleInventoryItemClicks(const Item *items, int *itemCount,
-                               const Inventory *inventory, Vector2 virtualMouse,
+                               Inventory *inventory, Vector2 virtualMouse,
                                Item *currentItem);
 void HandleOtherClicks(Item *inventoryItems, int *inventoryItemCount,
                        Item *currentItem);
