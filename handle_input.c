@@ -71,7 +71,8 @@ void HandleItemClicks(Item *items, Person *persons, Room *room,
         if (alpha > 128) {
           if (currentItem->name[0] != '\0') {
             CombineItemsInRoomAndInventory(items, itemCount, room, currentItem,
-                                           i, inventoryItems, inventoryItemCount);
+                                           i, inventoryItems,
+                                           inventoryItemCount);
             continue; // skip further handling for this click
           }
           if (strcmp(items[i].type, "takeable") == 0) {
@@ -148,11 +149,13 @@ void HandleInventoryItemClicks(Item *items, int *itemCount,
       !inventory)
     return;
 
-  // ... [same grid setup code] ...
-  int screenHeight = GetScreenHeight();
+  // Use GAME_WIDTH/GAME_HEIGHT (virtual space), NOT GetScreenWidth()
+  int screenHeight = GAME_HEIGHT;
+  int screenWidth = GAME_WIDTH;
   int cellSize = screenHeight / 10;
+  int gridHeight = inventory->rows * cellSize;
   int inventoryWidth = inventory->columns * cellSize;
-  int offsetX = (GetScreenWidth() - inventoryWidth) / 2;
+  int offsetX = (screenWidth - inventoryWidth) / 2;
   int offsetY = INVENTORY_GRID_TOP_OFFSET;
   const int maxDrawSize =
       cellSize - INVENTORY_GRID_THICKNESS - INVENTORY_GRID_ITEM_PADDING;
@@ -168,6 +171,7 @@ void HandleInventoryItemClicks(Item *items, int *itemCount,
     if (idx < 0 || idx >= anim->frames.animFrameCount)
       continue;
 
+    // Compute dest rect same as DrawInventoryToRenderTexture()
     Vector2 size = anim->frames.animSizes[idx];
     float w = (float)size.x;
     float h = (float)size.y;
@@ -185,12 +189,15 @@ void HandleInventoryItemClicks(Item *items, int *itemCount,
     int col = i % inventory->columns;
     int cellX = offsetX + col * cellSize;
     int cellY = offsetY + row * cellSize;
+
+    // Center item inside cell (matching DrawInventoryToRenderTexture)
     int cellCenterX = cellX + (cellSize - drawW) / 2;
     int cellCenterY = cellY + (cellSize - drawH) / 2;
 
     if (virtualMouse.x >= cellCenterX && virtualMouse.x < cellCenterX + drawW &&
         virtualMouse.y >= cellCenterY && virtualMouse.y < cellCenterY + drawH) {
 
+      // Hit inside bounding box — now check alpha in texture space
       float dx = virtualMouse.x - cellCenterX;
       float dy = virtualMouse.y - cellCenterY;
 
@@ -212,7 +219,7 @@ void HandleInventoryItemClicks(Item *items, int *itemCount,
           if (currentItem->name[0] == '\0' &&
               IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
             TakeItemFromInventory(items, itemCount, i, currentItem);
-            continue; // ← skip all combination logic for this click
+            return; // ← use `return` to exit early (not `continue`)
           }
 
           // STEP 2: Only if currentItem is held, try combine

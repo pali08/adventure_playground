@@ -78,17 +78,14 @@ void DrawInventoryToRenderTexture(RenderTexture2D target,
   if (!inventory || !items || itemCount <= 0)
     return;
 
-  // ⚠️ Use render texture dimensions, NOT screen dimensions
-  int targetWidth = (int)target.texture.width;
-  int targetHeight = (int)target.texture.height;
-
-  int cellSize = targetHeight / 10;
+  int screenHeight = GAME_HEIGHT; // use virtual height
+  int cellSize = screenHeight / 10;
   int gridHeight = inventory->rows * cellSize;
   int inventoryWidth = inventory->columns * cellSize;
 
-  // ⬅️ Center horizontally within the *render target*, not screen
-  int offsetX = (targetWidth - inventoryWidth) / 2;
-  int offsetY = INVENTORY_GRID_TOP_OFFSET; // This should be a small constant offset (e.g., 10)
+  // Center horizontally in virtual space (GAME_WIDTH)
+  int offsetX = (GAME_WIDTH - inventoryWidth) / 2;
+  int offsetY = INVENTORY_GRID_TOP_OFFSET;
 
   const int maxDrawSize =
       cellSize - INVENTORY_GRID_THICKNESS - INVENTORY_GRID_ITEM_PADDING;
@@ -148,7 +145,7 @@ void DrawCurrentItemToRenderTexture(RenderTexture2D target,
 
   const Animation *anim = &currentItem->anim;
 
-  int cellSize = GetScreenHeight() / 10;
+  int cellSize = GAME_HEIGHT / 10; // ← fixed: use virtual height
   int maxDrawSize =
       cellSize - INVENTORY_GRID_THICKNESS - INVENTORY_GRID_ITEM_PADDING;
 
