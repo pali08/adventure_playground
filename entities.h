@@ -103,4 +103,10 @@ void CombineItemsInRoomAndInventory(Item *items, int *itemCount, Room *room,
                                     Item *inventoryItems,
                                     int *inventoryItemCount);
 
+void AddItemsFromSearchableItemToInventory(Item *items, int *itemCount,
+                                           Item *inventoryItems,
+                                           int *inventoryItemCount,
+                                           Inventory *inventory,
+                                           int clickedItemIndex);
+
 #endif // ENTITIES_H

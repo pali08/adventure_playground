@@ -46,7 +46,7 @@ void HandleItemClicks(Item *items, Person *persons, Room *room,
                       Texture2D *background, int *itemCount,
                       Item *inventoryItems, int *inventoryItemCount,
                       Vector2 virtualMouse, bool *roomSwitchRequested,
-                      char *nextRoomName, Item *currentItem) {
+                      char *nextRoomName, Item *currentItem, Inventory *inventory) {
   if (!IsMouseButtonPressed(MOUSE_LEFT_BUTTON))
     return;
 
@@ -69,6 +69,12 @@ void HandleItemClicks(Item *items, Person *persons, Room *room,
         uint8_t *pixels = (uint8_t *)img.data;
         uint8_t alpha = pixels[(py * img.width + px) * 4 + 3];
         if (alpha > 128) {
+          if (strncmp(items[i].type, "searchable", 10) == 0) {
+            AddItemsFromSearchableItemToInventory(
+                items, itemCount, inventoryItems, inventoryItemCount,
+                inventory, i);
+            continue; // skip further handling (don’t take, don’t combine)
+          }
           if (currentItem->name[0] != '\0') {
             CombineItemsInRoomAndInventory(items, itemCount, room, currentItem,
                                            i, inventoryItems,

@@ -302,3 +302,63 @@ void CombineItemsInRoomAndInventory(Item *items, int *itemCount, Room *room,
     *currentItem = (Item){0};
   }
 }
+
+void AddItemsFromSearchableItemToInventory(Item *items, int *itemCount,
+                                           Item *inventoryItems,
+                                           int *inventoryItemCount,
+                                           Inventory *inventory,
+                                           int clickedItemIndex) {
+  if (!items || !itemCount || !inventoryItems || !inventoryItemCount ||
+      !inventory || clickedItemIndex < 0 || clickedItemIndex >= *itemCount)
+    return;
+
+  Item *searchableItem = &items[clickedItemIndex];
+  if (strncmp(searchableItem->type, "searchable", 10) != 0)
+    return;
+
+  // Parse the type string: e.g. "searchable:key:empty_bottle"
+  // Split by ":" and collect tokens[1..]
+  char typeCopy[MAX_TYPE_LEN];
+  strncpy(typeCopy, searchableItem->type, MAX_TYPE_LEN - 1);
+  typeCopy[MAX_TYPE_LEN - 1] = '\0';
+
+  char *token;
+  char *saveptr;
+  char *itemsToAdd[MAX_NAME_LEN]; // stack array for up to N items
+  int itemsToAddCount = 0;
+
+  // Replace lines ~X–X+6 (your loop block)
+  token = strtok_r(typeCopy, ":", &saveptr); // "searchable"
+  if (token) {
+    token = strtok_r(NULL, ":", &saveptr); // first item, e.g. "zemla"
+    TraceLog(LOG_INFO, "this item name was added: %s", token);
+    while (token && itemsToAddCount < MAX_NAME_LEN) {
+      itemsToAdd[itemsToAddCount++] = token;
+      token = strtok_r(NULL, ":", &saveptr);
+    }
+  }
+
+  // For each item name in itemsToAdd, check if it exists in
+  // inventory.invisibleItems
+  for (int i = 0; i < itemsToAddCount; i++) {
+    const char *itemName = itemsToAdd[i];
+    if (!itemName || !itemName[0])
+      continue;
+
+    // Find in invisibleItems
+    for (int j = 0; j < inventory->invisibleItemCount; j++) {
+      if (strcmp(inventory->invisibleItems[j].name, itemName) == 0) {
+        // Found match → move it
+        Item itemToMove = inventory->invisibleItems[j];
+        RemoveItem(inventory->invisibleItems, &inventory->invisibleItemCount,
+                   j);
+        j--; // recheck same index after removal
+
+        // Add to inventoryItems
+        AddItem(inventoryItems, inventoryItemCount, MAX_INVENTORY_ITEMS,
+                &itemToMove);
+        break;
+      }
+    }
+  }
+}

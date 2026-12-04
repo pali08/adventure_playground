@@ -32,7 +32,7 @@ int main(void) {
   LoadInventory(ASSETS_ROOMS_DIR "/descriptions_inventory.json", &inventory,
                 inventoryItems, inventory.invisibleItems, MAX_INVENTORY_ITEMS,
                 MAX_INVENTORY_ITEMS);
-                
+
   printf("persons: %f", persons[0].anim.fps);
   printf("persons: %f", persons[1].anim.fps);
 
@@ -75,7 +75,8 @@ int main(void) {
     // Click handling — no indices passed
     HandleItemClicks(items, persons, &room, &background, &room.itemCount,
                      inventoryItems, &inventory.itemCount, virtualMouse,
-                     &roomSwitchRequested, nextRoomName, &currentItem);
+                     &roomSwitchRequested, nextRoomName, &currentItem,
+                     &inventory);
     HandlePersonClicks(persons, room.personCount, virtualMouse);
     HandleInventoryItemClicks(inventoryItems, &inventory.itemCount, &inventory,
                               virtualMouse, &currentItem);

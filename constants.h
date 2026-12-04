@@ -18,7 +18,7 @@
 #define MAX_NAME_LEN 30
 #define MAX_DESC_LEN 100
 #define MAX_MSG_LEN 301
-#define MAX_TYPE_LEN 30
+#define MAX_TYPE_LEN 50
 
 #define MAX_ITEMS 30
 #define MAX_PERSONS 30

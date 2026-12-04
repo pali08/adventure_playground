@@ -85,7 +85,7 @@
         null
       ],
       "resize_factor": null,
-      "visible": true,
+      "visible": false,
       "combinable_with": "xanax",
       "resulting_item_name": "zemla_s_xanaxem",
       "type": "takeable",
