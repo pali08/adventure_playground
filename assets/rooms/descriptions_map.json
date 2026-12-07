@@ -181,6 +181,32 @@
       "combine_sound": "",
       "modify_sound": "",
       "search_sound": ""
+    },
+    "krcma": {
+      "description": "Jít do bytu oběti.",
+      "coords": [
+        0.1,
+        0.1
+      ],
+      "resize_factor": 1,
+      "visible": true,
+      "combinable_with": "",
+      "resulting_item_name": "",
+      "type": "door to rooms",
+      "take_message": "",
+      "combine_message": "",
+      "make_some_other_item_in_room_takeable": null,
+      "uncombinable_with": "",
+      "uncombinable_message": "",
+      "is_modified_by": "",
+      "modifies_item": "",
+      "modification_resulting_item_name": "",
+      "modification_message": "",
+      "return_to_inventory_after_combine": "",
+      "take_sound": "",
+      "combine_sound": "",
+      "modify_sound": "",
+      "search_sound": ""
     }
   },
   "persons": {},

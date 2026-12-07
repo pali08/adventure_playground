@@ -4,6 +4,7 @@
 #include "json_loader.h"
 #include "raylib.h"
 #include <stdbool.h>
+#include <stdlib.h>
 
 // Replace SetFrame() with:
 static void UpdateAnimation(Animation *anim) {
@@ -361,4 +362,67 @@ void AddItemsFromSearchableItemToInventory(Item *items, int *itemCount,
       }
     }
   }
+}
+
+
+void HandleSwitchable(Item *items, int clickedItemIndex) {
+  if (!items || clickedItemIndex < 0)
+    return;
+
+  Item *item = &items[clickedItemIndex];
+  if (!item->type[0] || strncmp(item->type, "switchable", 10) != 0)
+    return;
+
+  // Parse: "switchable:targetName:animation_fps:state"
+  // Example: "switchable:light_switch_on:3.0:on"
+  char typeCopy[MAX_TYPE_LEN];
+  strncpy(typeCopy, item->type, MAX_TYPE_LEN - 1);
+  typeCopy[MAX_TYPE_LEN - 1] = '\0';
+
+  char *saveptr = NULL;
+  char *token = strtok_r(typeCopy, ":", &saveptr);
+
+  char targetName[MAX_NAME_LEN] = {0};
+  float newFps = 3.0f; // default fps
+  char newState[64] = {0}; // optional: e.g., "on" or "off"
+
+  int tokenCount = 0;
+  while (token) {
+    tokenCount++;
+    if (tokenCount == 2) {
+      strncpy(targetName, token, MAX_NAME_LEN - 1);
+      targetName[MAX_NAME_LEN - 1] = '\0';
+    } else if (tokenCount == 3) {
+      newFps = atof(token); // e.g., "3.0"
+      if (newFps <= 0.0f) newFps = 3.0f;
+    } else if (tokenCount == 4) {
+      strncpy(newState, token, sizeof(newState) - 1);
+      newState[sizeof(newState) - 1] = '\0';
+    }
+    token = strtok_r(NULL, ":", &saveptr);
+  }
+
+  if (tokenCount != 4) {
+    TraceLog(LOG_WARNING,
+             "Invalid switchable item type format (expected 4 tokens, got %d): '%s'",
+             tokenCount, item->type);
+    return;
+  }
+
+  // Unload old animation
+  UnloadAnimation(&item->anim);
+
+  // Build animation folder path: assets/animations/<targetName>/
+  char animPath[MAX_PATH_LEN];
+  snprintf(animPath, sizeof(animPath), "%s/%s", ASSETS_ANIMATIONS_DIR, targetName);
+
+  // Load new animation (fps taken from token 3, position preserved)
+  item->anim = LoadAnimation(animPath, newFps, item->anim.position);
+  item->anim.active = true;
+
+  // Optional: Update item name to reflect current state (if needed later)
+  strncpy(item->name, targetName, MAX_NAME_LEN - 1);
+  item->name[MAX_NAME_LEN - 1] = '\0';
+
+  TraceLog(LOG_INFO, "Switchable item '%s' now shows animation: %s", item->name, animPath);
 }
