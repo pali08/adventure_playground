@@ -2,6 +2,7 @@
 #include "cJSON.h"
 #include "constants.h"
 #include "json_loader.h"
+#include "json_modifier.h"
 #include "raylib.h"
 #include <stdbool.h>
 #include <stdlib.h>
@@ -364,8 +365,7 @@ void AddItemsFromSearchableItemToInventory(Item *items, int *itemCount,
   }
 }
 
-
-void HandleSwitchable(Item *items, int clickedItemIndex) {
+void HandleSwitchable(Item *items, int clickedItemIndex, int *itemCount) {
   if (!items || clickedItemIndex < 0)
     return;
 
@@ -373,8 +373,8 @@ void HandleSwitchable(Item *items, int clickedItemIndex) {
   if (!item->type[0] || strncmp(item->type, "switchable", 10) != 0)
     return;
 
-  // Parse: "switchable:targetName:animation_fps:state"
-  // Example: "switchable:light_switch_on:3.0:on"
+  // Parse: "switchable:targetName:make_item-a1-a2:make_item-b1[-b2]"
+  // Only 2nd token is used for targetName; 3rd/4th are for make_item logic.
   char typeCopy[MAX_TYPE_LEN];
   strncpy(typeCopy, item->type, MAX_TYPE_LEN - 1);
   typeCopy[MAX_TYPE_LEN - 1] = '\0';
@@ -383,46 +383,119 @@ void HandleSwitchable(Item *items, int clickedItemIndex) {
   char *token = strtok_r(typeCopy, ":", &saveptr);
 
   char targetName[MAX_NAME_LEN] = {0};
-  float newFps = 3.0f; // default fps
-  char newState[64] = {0}; // optional: e.g., "on" or "off"
 
   int tokenCount = 0;
+  char *token3 = NULL;
+  char *token4 = NULL;
+
   while (token) {
     tokenCount++;
     if (tokenCount == 2) {
       strncpy(targetName, token, MAX_NAME_LEN - 1);
       targetName[MAX_NAME_LEN - 1] = '\0';
     } else if (tokenCount == 3) {
-      newFps = atof(token); // e.g., "3.0"
-      if (newFps <= 0.0f) newFps = 3.0f;
+      token3 = token;
     } else if (tokenCount == 4) {
-      strncpy(newState, token, sizeof(newState) - 1);
-      newState[sizeof(newState) - 1] = '\0';
+      token4 = token;
     }
     token = strtok_r(NULL, ":", &saveptr);
   }
 
-  if (tokenCount != 4) {
-    TraceLog(LOG_WARNING,
-             "Invalid switchable item type format (expected 4 tokens, got %d): '%s'",
-             tokenCount, item->type);
+  if (tokenCount < 2) {
+    TraceLog(
+        LOG_WARNING,
+        "Invalid switchable item type format (at least 2 tokens needed): '%s'",
+        item->type);
     return;
   }
 
-  // Unload old animation
+  if (token3 && token4 && strncmp(token3, "make_item", 9) == 0) {
+
+    // Split token3 by "-"
+    char token3Copy[MAX_TYPE_LEN];
+    strncpy(token3Copy, token3, sizeof(token3Copy) - 1);
+    token3Copy[sizeof(token3Copy) - 1] = '\0';
+
+    char *a_parts[16];
+    int a_count = 0;
+    char *saveptr_a = NULL;
+    char *token_a = strtok_r(token3Copy, "-", &saveptr_a);
+    while (token_a && a_count < 16) {
+      a_parts[a_count++] = token_a;
+      token_a = strtok_r(NULL, "-", &saveptr_a);
+    }
+
+    if (a_count < 2) {
+      TraceLog(LOG_WARNING,
+               "make_item in 3rd token must have at least 2 parts: '%s'",
+               token3);
+      return;
+    }
+    const char *newType = a_parts[1]; // "switch_on", etc.
+
+    // Split token4 by "-"
+    char token4Copy[MAX_TYPE_LEN];
+    strncpy(token4Copy, token4, sizeof(token4Copy) - 1);
+    token4Copy[sizeof(token4Copy) - 1] = '\0';
+
+    char *b_parts[16];
+    int b_count = 0;
+    char *saveptr_b = NULL;
+    char *token_b = strtok_r(token4Copy, "-", &saveptr_b);
+    while (token_b && b_count < 16) {
+      b_parts[b_count++] = token_b;
+      token_b = strtok_r(NULL, "-", &saveptr_b);
+    }
+
+    if (b_count == 1) {
+      // Direct modification: find in *items
+      const char *itemName = b_parts[0];
+      for (int i = 0; i < *itemCount; i++) {
+        if (items[i].name[0] && strcmp(items[i].name, itemName) == 0) {
+          strncpy(items[i].type, newType, MAX_TYPE_LEN - 1);
+          items[i].type[MAX_TYPE_LEN - 1] = '\0';
+          TraceLog(LOG_INFO,
+                   "Modified item '%s' type to '%s' in items[] (direct)",
+                   itemName, newType);
+          break;
+        }
+      }
+
+    } else if (b_count == 2) {
+      // JSON update: room_name = b_parts[1], item_name = b_parts[0]
+      const char *room_name = b_parts[1];
+      const char *json_item_name = b_parts[0];
+      const void *value = &newType;
+      int res = ModifyItemInJson(room_name, json_item_name, "type", value);
+      if (res == 0) {
+        TraceLog(LOG_INFO,
+                 "Modified item '%s' in room '%s' type to '%s' via JSON",
+                 json_item_name, room_name, newType);
+      } else {
+        TraceLog(LOG_ERROR,
+                 "Failed to modify item '%s' in room '%s' (JSON error)",
+                 json_item_name, room_name);
+      }
+
+    } else {
+      TraceLog(LOG_WARNING,
+               "make_item 4th token b-parts must be 1 or 2, got %d: '%s'",
+               b_count, token4);
+    }
+  }
+
+  // --- Unload old animation and load new one ---
   UnloadAnimation(&item->anim);
 
-  // Build animation folder path: assets/animations/<targetName>/
   char animPath[MAX_PATH_LEN];
-  snprintf(animPath, sizeof(animPath), "%s/%s", ASSETS_ANIMATIONS_DIR, targetName);
-
-  // Load new animation (fps taken from token 3, position preserved)
-  item->anim = LoadAnimation(animPath, newFps, item->anim.position);
+  snprintf(animPath, sizeof(animPath), "%s/%s", ASSETS_ANIMATIONS_DIR,
+           targetName);
+  item->anim = LoadAnimation(animPath, 3.0f, item->anim.position);
   item->anim.active = true;
 
-  // Optional: Update item name to reflect current state (if needed later)
   strncpy(item->name, targetName, MAX_NAME_LEN - 1);
   item->name[MAX_NAME_LEN - 1] = '\0';
 
-  TraceLog(LOG_INFO, "Switchable item '%s' now shows animation: %s", item->name, animPath);
+  TraceLog(LOG_INFO, "Switchable item '%s' now shows animation: %s", item->name,
+           animPath);
 }

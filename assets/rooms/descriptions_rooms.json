@@ -104,7 +104,7 @@
       "search_sound": "",
       "return_to_inventory_after_combine": ""
     },
-    "banana.png": {
+    "banana": {
       "description": "Zlty banan",
       "coords": [
         0.7,
@@ -218,7 +218,7 @@
       "visible": true,
       "combinable_with": "",
       "resulting_item_name": "",
-      "type": "switchable:switch_up:make_item-takeable:banana.png",
+      "type": "switchable:switch_up:make_item-takeable:banana",
       "take_message": "",
       "combine_message": "",
       "make_some_other_item_in_room_takeable": null,
@@ -270,7 +270,7 @@
       "visible": true,
       "combinable_with": "",
       "resulting_item_name": "",
-      "type": "switchable:switch_up_3:make_item-takeable:jabko.png-krcma",
+      "type": "switchable:switch_up_3:make_item-takeable:jabko-nadr",
       "take_message": "",
       "combine_message": "",
       "make_some_other_item_in_room_takeable": null,
