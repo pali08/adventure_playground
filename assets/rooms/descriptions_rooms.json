@@ -1,95 +1,17 @@
 {
   "items": {
-    "door.png": {
+    "door": {
       "description": "House doors",
       "coords": [
         0.28098958333333335,
-        0.2931206380857428
+        0.31206380857428
       ],
       "resize_factor": 0.5000000000000001,
       "visible": true,
       "combinable_with": "",
       "resulting_item_name": "",
-      "type": "door to room1",
+      "type": "door to krcma",
       "take_message": "",
-      "combine_message": "",
-      "make_some_other_item_in_room_takeable": null,
-      "uncombinable_with": "",
-      "uncombinable_message": "",
-      "is_modified_by": "",
-      "modifies_item": "",
-      "modification_resulting_item_name": "",
-      "modification_message": "",
-      "take_sound": "",
-      "combine_sound": "",
-      "modify_sound": "",
-      "search_sound": "",
-      "return_to_inventory_after_combine": ""
-    },
-    "garage_door.png": {
-      "description": "Garage door",
-      "coords": [
-        0.726041666666667,
-        0.2951146560319043
-      ],
-      "resize_factor": 0.5000000000000001,
-      "visible": true,
-      "combinable_with": "",
-      "resulting_item_name": "",
-      "type": "door to garage",
-      "take_message": "",
-      "combine_message": "",
-      "make_some_other_item_in_room_takeable": null,
-      "uncombinable_with": "",
-      "uncombinable_message": "",
-      "is_modified_by": "",
-      "modifies_item": "",
-      "modification_resulting_item_name": "",
-      "modification_message": "",
-      "take_sound": "",
-      "combine_sound": "",
-      "modify_sound": "",
-      "search_sound": "",
-      "return_to_inventory_after_combine": ""
-    },
-    "table.png": {
-      "description": "Stol so 4 nohami",
-      "coords": [
-        0.5908854166666667,
-        0.3504486540378863
-      ],
-      "resize_factor": 1.4000000000000004,
-      "visible": false,
-      "combinable_with": "",
-      "resulting_item_name": "",
-      "type": "watchable",
-      "take_message": "",
-      "combine_message": "",
-      "make_some_other_item_in_room_takeable": null,
-      "uncombinable_with": "",
-      "uncombinable_message": "",
-      "is_modified_by": "",
-      "modifies_item": "",
-      "modification_resulting_item_name": "",
-      "modification_message": "",
-      "take_sound": "",
-      "combine_sound": "",
-      "modify_sound": "",
-      "search_sound": "",
-      "return_to_inventory_after_combine": ""
-    },
-    "bin.png": {
-      "description": "Kos v ktorom su veci",
-      "coords": [
-        0.2,
-        0.1
-      ],
-      "resize_factor": 1.4000000000000004,
-      "visible": true,
-      "combinable_with": "",
-      "resulting_item_name": "",
-      "type": "searchable:zmuchlany_papir.png:injekcna_striekacka.png",
-      "take_message": "Nasiel si zmuchlany papir a injekcnu striekacku",
       "combine_message": "",
       "make_some_other_item_in_room_takeable": null,
       "uncombinable_with": "",
@@ -130,7 +52,7 @@
       "search_sound": "",
       "return_to_inventory_after_combine": ""
     },
-    "banana_1.png": {
+    "banana_1": {
       "description": "banan s jednickou",
       "coords": [
         0.8,
@@ -156,11 +78,11 @@
       "search_sound": "",
       "return_to_inventory_after_combine": ""
     },
-    "banana_2.png": {
+    "banana_2": {
       "description": "banan s dvojkou",
       "coords": [
         0.8,
-        0.8
+        0.9
       ],
       "resize_factor": 1,
       "visible": false,
@@ -168,32 +90,6 @@
       "resulting_item_name": "",
       "type": "takeable",
       "take_message": "",
-      "combine_message": "",
-      "make_some_other_item_in_room_takeable": null,
-      "uncombinable_with": "",
-      "uncombinable_message": "",
-      "is_modified_by": "",
-      "modifies_item": "",
-      "modification_resulting_item_name": "",
-      "modification_message": "",
-      "take_sound": "",
-      "combine_sound": "",
-      "modify_sound": "",
-      "search_sound": "",
-      "return_to_inventory_after_combine": ""
-    },
-    "watchable_note.png": {
-      "description": "Prepinac 1",
-      "coords": [
-        0.0,
-        0.0
-      ],
-      "resize_factor": 1,
-      "visible": true,
-      "combinable_with": "",
-      "resulting_item_name": "",
-      "type": "readable:none:switch_item:none*car.png-garage",
-      "take_message": "po precitani spravy sa ti v garazi zjavilo auto",
       "combine_message": "",
       "make_some_other_item_in_room_takeable": null,
       "uncombinable_with": "",
@@ -244,7 +140,7 @@
       "visible": true,
       "combinable_with": "",
       "resulting_item_name": "",
-      "type": "switchable:switch_up_2:switch_item:banana_weird.png*banana_red.png-krcma",
+      "type": "switchable:switch_up_2:switch_item:banana_weird*banana_red-krcma",
       "take_message": "",
       "combine_message": "",
       "make_some_other_item_in_room_takeable": null,
@@ -296,7 +192,7 @@
       "visible": true,
       "combinable_with": "",
       "resulting_item_name": "",
-      "type": "switchable:switch_up_4:switch_item:banana_1.png*banana_2.png",
+      "type": "switchable:switch_up_4:switch_item:banana_1*banana_2",
       "take_message": "",
       "combine_message": "",
       "make_some_other_item_in_room_takeable": null,

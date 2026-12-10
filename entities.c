@@ -365,7 +365,8 @@ void AddItemsFromSearchableItemToInventory(Item *items, int *itemCount,
   }
 }
 
-void HandleSwitchable(Item *items, int clickedItemIndex, int *itemCount) {
+void HandleSwitchable(Item *items, int clickedItemIndex, int *itemCount,
+                      Room *room) {
   if (!items || clickedItemIndex < 0)
     return;
 
@@ -407,6 +408,135 @@ void HandleSwitchable(Item *items, int clickedItemIndex, int *itemCount) {
         "Invalid switchable item type format (at least 2 tokens needed): '%s'",
         item->type);
     return;
+  }
+
+  if (token3 && token4 && strncmp(token3, "switch_item", 11) == 0) {
+    // Split token4 by "-" and handle up to 2 strings
+    char token4Copy[MAX_TYPE_LEN];
+    strncpy(token4Copy, token4, sizeof(token4Copy) - 1);
+    token4Copy[sizeof(token4Copy) - 1] = '\0';
+
+    char *parts[2] = {NULL};
+    int partCount = 0;
+    char *saveptr_b = NULL;
+    char *token_b = strtok_r(token4Copy, "-", &saveptr_b);
+
+    while (token_b && partCount < 2) {
+      parts[partCount++] = token_b;
+      token_b = strtok_r(NULL, "-", &saveptr_b);
+    }
+
+    if (partCount > 2) {
+      TraceLog(LOG_WARNING,
+               "switch_item token4 should have at most 2 parts, got %d: '%s'",
+               partCount, token4);
+      return;
+    }
+
+    // Split first part by "*" to get original_item and new_item
+    char *original_item = NULL;
+    char *new_item = NULL;
+
+    if (parts[0]) {
+      char part0Copy[MAX_TYPE_LEN];
+      strncpy(part0Copy, parts[0], sizeof(part0Copy) - 1);
+      part0Copy[sizeof(part0Copy) - 1] = '\0';
+
+      char *saveptr_star = NULL;
+      char *token_star = strtok_r(part0Copy, "*", &saveptr_star);
+      int starPartCount = 0;
+
+      while (token_star && starPartCount < 2) {
+        if (starPartCount == 0) {
+          original_item = token_star;
+        } else if (starPartCount == 1) {
+          new_item = token_star;
+        }
+        starPartCount++;
+        token_star = strtok_r(NULL, "*", &saveptr_star);
+      }
+
+      if (starPartCount < 2 || !original_item || !new_item) {
+        TraceLog(LOG_WARNING,
+                 "switch_item first part must have exactly 2 parts separated "
+                 "by '*': '%s'",
+                 parts[0]);
+        return;
+      }
+    }
+
+    // Handle case when b string doesn't exist
+    if (!parts[1]) {
+      // Find and modify original_item in items[]
+      int originalIndex = -1;
+      for (int i = 0; i < *itemCount; i++) {
+        if (items[i].name[0] && strcmp(items[i].name, original_item) == 0) {
+          originalIndex = i;
+          break;
+        }
+      }
+
+      if (originalIndex >= 0) {
+        // Find new_item in room.invisibleItems
+        int newItemIndex = -1;
+        for (int i = 0; i < room->invisibleItemCount; i++) {
+          if (room->invisibleItems[i].name[0] &&
+              strcmp(room->invisibleItems[i].name, new_item) == 0) {
+            newItemIndex = i;
+            break;
+          }
+        }
+
+        if (newItemIndex >= 0) {
+          // Get the new item's data
+          Item *newSpaceItem = &room->invisibleItems[newItemIndex];
+
+          // Unload old animation from the original item
+          UnloadAnimation(&items[originalIndex].anim);
+
+          // Copy all fields from new item to original item
+          items[originalIndex] = *newSpaceItem;
+
+          // Reload animation with the new item's data
+          items[originalIndex].anim.active = true;
+          char animPath[MAX_PATH_LEN];
+          snprintf(animPath, sizeof(animPath), "%s/%s", ASSETS_ANIMATIONS_DIR,
+                   newSpaceItem->name);
+          items[originalIndex].anim =
+              LoadAnimation(animPath, 3.0f, items[originalIndex].anim.position);
+
+          // Remove from room.invisibleItems
+          RemoveItem(room->invisibleItems, &room->invisibleItemCount,
+                     newItemIndex);
+        }
+      }
+    }
+    // Handle case when b string exists (JSON update)
+    else {
+      // ModifyItemInJson(<b string>, original_item, visible, false)
+      int res1 =
+          ModifyItemInJson(parts[1], original_item, "visible", &(const int){0});
+      if (res1 != 0) {
+        TraceLog(LOG_ERROR,
+                 "Failed to modify item '%s' in room '%s' (JSON error)",
+                 original_item, parts[1]);
+      } else {
+        TraceLog(LOG_INFO, "Set item '%s' in room '%s' visible to false",
+                 original_item, parts[1]);
+      }
+
+      // ModifyItemInJson(<b string>, new_item, visible, true)
+      int res2 =
+          ModifyItemInJson(parts[1], new_item, "visible", &(const int){1});
+      if (res2 != 0) {
+        TraceLog(LOG_ERROR,
+                 "Failed to modify item '%s' in room '%s' (JSON error)",
+                 new_item, parts[1]);
+      } else {
+        TraceLog(LOG_INFO, "Set item '%s' in room '%s' visible to true",
+                 new_item, parts[1]);
+      }
+    }
   }
 
   if (token3 && token4 && strncmp(token3, "make_item", 9) == 0) {

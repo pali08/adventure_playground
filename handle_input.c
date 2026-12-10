@@ -111,8 +111,8 @@ void HandleItemClicks(Item *items, Person *persons, Room *room,
                                     items, persons, background);
             }
           }
-          if (strncmp(items[i].type, "switchable", 10) == 0) {
-            HandleSwitchable(items, i, itemCount);
+          else if (strncmp(items[i].type, "switchable", 10) == 0) {
+            HandleSwitchable(items, i, itemCount, room);
             TraceLog(LOG_INFO, "This item was modified %s", items[i].type);
             continue;
           }

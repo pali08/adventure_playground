@@ -186,7 +186,7 @@
       "description": "Jít do bytu oběti.",
       "coords": [
         0.1,
-        0.1
+        0.5
       ],
       "resize_factor": 1,
       "visible": true,
