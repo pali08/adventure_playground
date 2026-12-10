@@ -19,6 +19,7 @@
 #define MAX_DESC_LEN 100
 #define MAX_MSG_LEN 301
 #define MAX_TYPE_LEN 128
+#define MAX_TYPE_TOKENS 8
 
 #define MAX_ITEMS 30
 #define MAX_PERSONS 30

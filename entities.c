@@ -7,6 +7,103 @@
 #include <stdbool.h>
 #include <stdlib.h>
 
+typedef struct {
+  char **tokens;
+  int count;
+} TokenList;
+
+static void TokenizeType(const char *type, const char *delim, TokenList *out) {
+  char *copy = strdup(type);
+  out->tokens = NULL;
+  out->count = 0;
+
+  char *saveptr = NULL;
+  char *token = strtok_r(copy, delim, &saveptr);
+
+  // Estimate max tokens (you can adjust)
+  out->tokens = malloc(MAX_TYPE_TOKENS * sizeof(char *));
+  if (!out->tokens) {
+    TraceLog(LOG_ERROR, "Failed to allocate token list");
+    free(copy);
+    return;
+  }
+
+  while (token && out->count < MAX_TYPE_TOKENS) {
+    out->tokens[out->count++] = token;
+    token = strtok_r(NULL, delim, &saveptr);
+  }
+
+  free(copy);
+}
+
+static void FreeTokenList(TokenList *list) {
+  if (list->tokens)
+    free(list->tokens);
+  list->tokens = NULL;
+  list->count = 0;
+}
+
+static int FindItemIndexByName(Item *items, int itemCount, const char *name) {
+  for (int i = 0; i < itemCount; i++) {
+    if (items[i].name[0] && strcmp(items[i].name, name) == 0)
+      return i;
+  }
+  return -1;
+}
+
+static bool TryCombineItems(Item *itemA, Item *itemB, Item *resultingItemOut,
+                            char *resultingNameOut, int resultingNameSize) {
+  bool A_matches_B = itemA->combinable_with[0] &&
+                     strcmp(itemA->combinable_with, itemB->name) == 0;
+  bool B_matches_A = itemB->combinable_with[0] &&
+                     strcmp(itemB->combinable_with, itemA->name) == 0;
+
+  if (!A_matches_B && !B_matches_A)
+    return false;
+
+  char *resultA = itemA->resulting_item_name;
+  char *resultB = itemB->resulting_item_name;
+
+  if ((resultA[0] && resultB[0]) && strcmp(resultA, resultB) != 0) {
+    TraceLog(LOG_WARNING,
+             "Inconsistent resulting_item_name between '%s' and '%s'",
+             itemA->name, itemB->name);
+    return false;
+  } else if (resultA[0]) {
+    strncpy(resultingNameOut, resultA, resultingNameSize - 1);
+  } else if (resultB[0]) {
+    strncpy(resultingNameOut, resultB, resultingNameSize - 1);
+  } else {
+    TraceLog(LOG_WARNING, "No resulting_item_name for '%s' + '%s'", itemA->name,
+             itemB->name);
+    return false;
+  }
+
+  resultingNameOut[resultingNameSize - 1] = '\0';
+  return true;
+}
+
+static void ReloadItemAnimation(Item *item, const char *newName) {
+  UnloadAnimation(&item->anim);
+
+  char animPath[MAX_PATH_LEN];
+  snprintf(animPath, sizeof(animPath), "%s/%s", ASSETS_ANIMATIONS_DIR, newName);
+  item->anim = LoadAnimation(animPath, 3.0f, item->anim.position);
+  item->anim.active = true;
+}
+
+static void ReplaceItemWithNew(Item *targetItem, Item *newItem, Room *room,
+                               const char *targetRoomName) {
+  // For in-room item (non-invisible → visible, or vice versa)
+  UnloadAnimation(&targetItem->anim);
+  *targetItem = *newItem;
+  targetItem->anim.active = true;
+  char animPath[MAX_PATH_LEN];
+  snprintf(animPath, sizeof(animPath), "%s/%s", ASSETS_ANIMATIONS_DIR,
+           newItem->name);
+  targetItem->anim = LoadAnimation(animPath, 3.0f, targetItem->anim.position);
+}
+
 // Replace SetFrame() with:
 static void UpdateAnimation(Animation *anim) {
   if (!anim->active || anim->frames.animFrameCount <= 1 || anim->fps <= 0.0f)
@@ -147,69 +244,46 @@ void ReturnItemToInventory(Item *items, int *itemCount, int maxItems,
 
 void CombineItemsInInventory(Item *items, int *itemCount, Inventory *inventory,
                              Vector2 virtualMouse, Item *currentItem, int i) {
-  if (currentItem->name[0] != '\0') {
-    Item tempA = *currentItem; // safe copy
-    Item tempB = items[i];     // safe copy
-    bool A_matches_B = tempA.combinable_with[0] &&
-                       strcmp(tempA.combinable_with, tempB.name) == 0;
-    bool B_matches_A = tempB.combinable_with[0] &&
-                       strcmp(tempB.combinable_with, tempA.name) == 0;
-    if (A_matches_B || B_matches_A) {
-      char resultingName[MAX_NAME_LEN] = {0};
-      char *resultA = tempA.resulting_item_name;
-      char *resultB = tempB.resulting_item_name;
-      // Only one should define, or both same
-      if (resultA[0] && resultB[0] && strcmp(resultA, resultB) != 0) {
-        TraceLog(LOG_WARNING,
-                 "Inconsistent resulting_item_name between '%s' and '%s'",
-                 tempA.name, tempB.name);
-        return;
-      } else if (resultA[0]) {
-        strncpy(resultingName, resultA, MAX_NAME_LEN - 1);
-        resultingName[MAX_NAME_LEN - 1] = '\0';
-      } else if (resultB[0]) {
-        strncpy(resultingName, resultB, MAX_NAME_LEN - 1);
-        resultingName[MAX_NAME_LEN - 1] = '\0';
-      } else {
-        TraceLog(LOG_WARNING, "No resulting_item_name for '%s' + '%s'",
-                 tempA.name, tempB.name);
-        return;
-      }
+  if (currentItem->name[0] == '\0')
+    return;
 
-      // Look for resulting item in invisibleItems
-      Item *resultingItem = NULL;
-      for (int k = 0; k < inventory->invisibleItemCount; k++) {
-        if (strcmp(inventory->invisibleItems[k].name, resultingName) == 0) {
-          resultingItem = &inventory->invisibleItems[k];
-          break;
-        }
-      }
-      if (!resultingItem) {
-        TraceLog(LOG_WARNING, "Resulting item '%s' not in invisibleItems",
-                 resultingName);
-        return;
-      }
-      RemoveItem(items, itemCount, i);
-      *currentItem = (Item){0};
-      // 3. Add result to items[]
-      AddItem(items, itemCount, MAX_INVENTORY_ITEMS, resultingItem);
-      // 4. Remove both input items from invisibleItems (if present)
-      for (int k = 0; k < inventory->invisibleItemCount; k++) {
-        bool matchesA =
-            tempA.name[0] &&
-            strcmp(tempA.name, inventory->invisibleItems[k].name) == 0;
-        bool matchesB =
-            tempB.name[0] &&
-            strcmp(tempB.name, inventory->invisibleItems[k].name) == 0;
-        if (matchesA || matchesB) {
-          RemoveItem(inventory->invisibleItems, &inventory->invisibleItemCount,
-                     k);
-          k--;
-        }
-      }
+  char resultingName[MAX_NAME_LEN];
+  Item tempA = *currentItem;
+  Item tempB = items[i];
+
+  if (!TryCombineItems(&tempA, &tempB, NULL, resultingName,
+                       sizeof(resultingName))) {
+    return;
+  }
+
+  // Look for resulting item in invisibleItems
+  int resultIndex = FindItemIndexByName(
+      inventory->invisibleItems, inventory->invisibleItemCount, resultingName);
+  if (resultIndex < 0) {
+    TraceLog(LOG_WARNING, "Resulting item '%s' not in invisibleItems",
+             resultingName);
+    return;
+  }
+
+  Item *resultingItem = &inventory->invisibleItems[resultIndex];
+
+  RemoveItem(items, itemCount, i);
+  *currentItem = (Item){0};
+
+  AddItem(items, itemCount, MAX_INVENTORY_ITEMS, resultingItem);
+
+  for (int k = 0; k < inventory->invisibleItemCount; k++) {
+    bool matchesA = tempA.name[0] &&
+                    strcmp(tempA.name, inventory->invisibleItems[k].name) == 0;
+    bool matchesB = tempB.name[0] &&
+                    strcmp(tempB.name, inventory->invisibleItems[k].name) == 0;
+    if (matchesA || matchesB) {
+      RemoveItem(inventory->invisibleItems, &inventory->invisibleItemCount, k);
+      k--;
     }
   }
 }
+
 static void MakeItemTakeable(Item *items, int itemCount, const char *itemName) {
   for (int k = 0; k < itemCount; k++) {
     if (strcmp(items[k].name, itemName) == 0) {
@@ -223,52 +297,20 @@ void CombineItemsInRoomAndInventory(Item *items, int *itemCount, Room *room,
                                     Item *currentItem, int clickedItemIndex,
                                     Item *inventoryItems,
                                     int *inventoryItemCount) {
-  if (currentItem->name[0] == '\0' || clickedItemIndex < 0 ||
-      clickedItemIndex >= *itemCount)
+  if (clickedItemIndex < 0 || clickedItemIndex >= *itemCount)
     return;
 
   Item *itemA = currentItem;
   Item *itemB = &items[clickedItemIndex];
 
-  bool A_matches_B = itemA->combinable_with[0] &&
-                     strcmp(itemA->combinable_with, itemB->name) == 0;
-  bool B_matches_A = itemB->combinable_with[0] &&
-                     strcmp(itemB->combinable_with, itemA->name) == 0;
-
-  if (!A_matches_B && !B_matches_A) {
+  char resultingName[MAX_NAME_LEN];
+  if (!TryCombineItems(itemA, itemB, NULL, resultingName,
+                       sizeof(resultingName))) {
     return;
   }
 
-  // Get resulting name
-  char resultingName[MAX_NAME_LEN] = {0};
-  char *resultA = itemA->resulting_item_name;
-  char *resultB = itemB->resulting_item_name;
-
-  if ((resultA[0] && resultB[0]) && strcmp(resultA, resultB) != 0) {
-    TraceLog(LOG_WARNING,
-             "Inconsistent resulting_item_name between '%s' and '%s'",
-             itemA->name, itemB->name);
-    return;
-  } else if (resultA[0]) {
-    strncpy(resultingName, resultA, MAX_NAME_LEN - 1);
-    resultingName[MAX_NAME_LEN - 1] = '\0';
-  } else if (resultB[0]) {
-    strncpy(resultingName, resultB, MAX_NAME_LEN - 1);
-    resultingName[MAX_NAME_LEN - 1] = '\0';
-  } else {
-    TraceLog(LOG_WARNING, "No resulting_item_name for '%s' + '%s'", itemA->name,
-             itemB->name);
-    return;
-  }
-
-  // Search for resulting item in room.invisibleItems
-  int resultingIndex = -1;
-  for (int k = 0; k < room->invisibleItemCount; k++) {
-    if (strcmp(room->invisibleItems[k].name, resultingName) == 0) {
-      resultingIndex = k;
-      break;
-    }
-  }
+  int resultingIndex = FindItemIndexByName(
+      room->invisibleItems, room->invisibleItemCount, resultingName);
   if (resultingIndex < 0) {
     TraceLog(LOG_WARNING,
              "Resulting item '%s' not found in room.invisibleItems",
@@ -277,26 +319,24 @@ void CombineItemsInRoomAndInventory(Item *items, int *itemCount, Room *room,
   }
 
   // Handle make_some_other_item_in_room_takeable
-  if (itemA->make_some_other_item_in_room_takeable[0]) {
-    MakeItemTakeable(items, *itemCount,
-                     itemA->make_some_other_item_in_room_takeable);
-  } else if (itemB->make_some_other_item_in_room_takeable[0]) {
-    MakeItemTakeable(items, *itemCount,
-                     itemB->make_some_other_item_in_room_takeable);
+  char *makeTakeable = itemA->make_some_other_item_in_room_takeable[0]
+                           ? itemA->make_some_other_item_in_room_takeable
+                           : itemB->make_some_other_item_in_room_takeable;
+
+  if (makeTakeable[0]) {
+    int idx = FindItemIndexByName(items, *itemCount, makeTakeable);
+    if (idx >= 0) {
+      strncpy(items[idx].type, "takeable", MAX_TYPE_LEN - 1);
+      items[idx].type[MAX_TYPE_LEN - 1] = '\0';
+    }
   }
 
   Item *resultingItem = &room->invisibleItems[resultingIndex];
 
-  // Add resulting item to items[]
   AddItem(items, itemCount, MAX_ITEMS, resultingItem);
-
-  // Remove clicked item from items[] and room.items (same index)
   RemoveItem(items, itemCount, clickedItemIndex);
-
-  // Remove resulting item from room.invisibleItems
   RemoveItem(room->invisibleItems, &room->invisibleItemCount, resultingIndex);
 
-  // Clear currentItem
   if (currentItem->return_to_inventory_after_combine) {
     ReturnItemToInventory(inventoryItems, inventoryItemCount,
                           MAX_INVENTORY_ITEMS, currentItem);
@@ -318,51 +358,27 @@ void AddItemsFromSearchableItemToInventory(Item *items, int *itemCount,
   if (strncmp(searchableItem->type, "searchable", 10) != 0)
     return;
 
-  // Parse the type string: e.g. "searchable:key:empty_bottle"
-  // Split by ":" and collect tokens[1..]
-  char typeCopy[MAX_TYPE_LEN];
-  strncpy(typeCopy, searchableItem->type, MAX_TYPE_LEN - 1);
-  typeCopy[MAX_TYPE_LEN - 1] = '\0';
+  // Parse "searchable:key:empty_bottle"
+  char *typeCopy = strdup(searchableItem->type);
+  char *saveptr = NULL;
+  char *token = strtok_r(typeCopy, ":", &saveptr); // "searchable"
+  token = strtok_r(NULL, ":", &saveptr);           // first item
 
-  char *token;
-  char *saveptr;
-  char *itemsToAdd[MAX_NAME_LEN]; // stack array for up to N items
-  int itemsToAddCount = 0;
-
-  // Replace lines ~X–X+6 (your loop block)
-  token = strtok_r(typeCopy, ":", &saveptr); // "searchable"
-  if (token) {
-    token = strtok_r(NULL, ":", &saveptr); // first item, e.g. "zemla"
-    TraceLog(LOG_INFO, "this item name was added: %s", token);
-    while (token && itemsToAddCount < MAX_NAME_LEN) {
-      itemsToAdd[itemsToAddCount++] = token;
-      token = strtok_r(NULL, ":", &saveptr);
+  while (token) {
+    // Find in invisibleItems and move to inventoryItems
+    int idx = FindItemIndexByName(inventory->invisibleItems,
+                                  inventory->invisibleItemCount, token);
+    if (idx >= 0) {
+      Item itemToMove = inventory->invisibleItems[idx];
+      RemoveItem(inventory->invisibleItems, &inventory->invisibleItemCount,
+                 idx);
+      AddItem(inventoryItems, inventoryItemCount, MAX_INVENTORY_ITEMS,
+              &itemToMove);
     }
+    token = strtok_r(NULL, ":", &saveptr);
   }
 
-  // For each item name in itemsToAdd, check if it exists in
-  // inventory.invisibleItems
-  for (int i = 0; i < itemsToAddCount; i++) {
-    const char *itemName = itemsToAdd[i];
-    if (!itemName || !itemName[0])
-      continue;
-
-    // Find in invisibleItems
-    for (int j = 0; j < inventory->invisibleItemCount; j++) {
-      if (strcmp(inventory->invisibleItems[j].name, itemName) == 0) {
-        // Found match → move it
-        Item itemToMove = inventory->invisibleItems[j];
-        RemoveItem(inventory->invisibleItems, &inventory->invisibleItemCount,
-                   j);
-        j--; // recheck same index after removal
-
-        // Add to inventoryItems
-        AddItem(inventoryItems, inventoryItemCount, MAX_INVENTORY_ITEMS,
-                &itemToMove);
-        break;
-      }
-    }
-  }
+  free(typeCopy);
 }
 
 void HandleSwitchable(Item *items, int clickedItemIndex, int *itemCount,
@@ -487,27 +503,22 @@ void HandleSwitchable(Item *items, int clickedItemIndex, int *itemCount,
           }
         }
 
-        if (newItemIndex >= 0) {
-          // Get the new item's data
-          Item *newSpaceItem = &room->invisibleItems[newItemIndex];
+        if (originalIndex >= 0) {
+          // Find new_item in room.invisibleItems
+          int newItemIndex = FindItemIndexByName(
+              room->invisibleItems, room->invisibleItemCount, new_item);
+          if (newItemIndex >= 0) {
+            Item *newSpaceItem = &room->invisibleItems[newItemIndex];
+            items[originalIndex] = *newSpaceItem;
 
-          // Unload old animation from the original item
-          UnloadAnimation(&items[originalIndex].anim);
+            // Reload animation with the new item's data
+            items[originalIndex].anim.active = true;
+            ReloadItemAnimation(&items[originalIndex], newSpaceItem->name);
 
-          // Copy all fields from new item to original item
-          items[originalIndex] = *newSpaceItem;
-
-          // Reload animation with the new item's data
-          items[originalIndex].anim.active = true;
-          char animPath[MAX_PATH_LEN];
-          snprintf(animPath, sizeof(animPath), "%s/%s", ASSETS_ANIMATIONS_DIR,
-                   newSpaceItem->name);
-          items[originalIndex].anim =
-              LoadAnimation(animPath, 3.0f, items[originalIndex].anim.position);
-
-          // Remove from room.invisibleItems
-          RemoveItem(room->invisibleItems, &room->invisibleItemCount,
-                     newItemIndex);
+            // Remove from room.invisibleItems
+            RemoveItem(room->invisibleItems, &room->invisibleItemCount,
+                       newItemIndex);
+          }
         }
       }
     }
