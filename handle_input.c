@@ -378,4 +378,108 @@ bool HandleItemHover(Item *items, int itemCount, Vector2 virtualMouse,
   return true;
 }
 
+bool HandlePersonHover(const Person *persons, int personCount,
+                              Vector2 virtualMouse, Texture2D *cursorTexture,
+                              bool *useCursor) {
+  for (int i = 0; i < personCount; i++) {
+    const Animation *anim = &persons[i].anim;
+    if (!anim->active || anim->frames.animFrameCount == 0)
+      continue;
 
+    int idx = anim->animIndex;
+    Vector2 size = anim->frames.animSizes[idx];
+
+    if (virtualMouse.x >= anim->position.x &&
+        virtualMouse.x < anim->position.x + size.x &&
+        virtualMouse.y >= anim->position.y &&
+        virtualMouse.y < anim->position.y + size.y) {
+
+      int px = (int)(virtualMouse.x - anim->position.x);
+      int py = (int)(virtualMouse.y - anim->position.y);
+      Image img = anim->frames.animImages[idx];
+
+      if (px >= 0 && px < img.width && py >= 0 && py < img.height) {
+        uint8_t *pixels = (uint8_t *)img.data;
+        uint8_t alpha = pixels[(py * img.width + px) * 4 + 3];
+        if (alpha > 128) {
+          // Person hit! Now set cursor based on type
+          const char *cursorName = "mouth_cursor.png"; // default
+          SetCursor(cursorName, cursorTexture, useCursor);
+          return true;
+        }
+      }
+    }
+  }
+
+  return false;
+}
+
+// === HOVER cursor handler for inventory items ===
+// === Simplified hover handler: only combinable cursor check ===
+bool HandleInventoryItemHover(Item *items, int itemCount, Vector2 virtualMouse,
+                              Texture2D *cursorTexture, bool *useCursor,
+                              Item *currentItem, Inventory *inventory) {
+  if (!inventory || !items || itemCount <= 0)
+    return false;
+
+  int screenHeight = GAME_HEIGHT;
+  int screenWidth = GAME_WIDTH;
+  int cellSize = screenHeight / 10;
+  int inventoryWidth = inventory->columns * cellSize;
+  int offsetX = (screenWidth - inventoryWidth) / 2;
+  int offsetY = INVENTORY_GRID_TOP_OFFSET;
+  const int maxDrawSize =
+      cellSize - INVENTORY_GRID_THICKNESS - INVENTORY_GRID_ITEM_PADDING;
+
+  for (int i = 0; i < itemCount; i++) {
+    const Animation *anim = &items[i].anim;
+    if (!anim->active || anim->frames.animFrameCount == 0)
+      continue;
+
+    int idx = anim->animIndex;
+    if (idx < 0 || idx >= anim->frames.animFrameCount)
+      continue;
+
+    Vector2 size = anim->frames.animSizes[idx];
+    float w = (float)size.x;
+    float h = (float)size.y;
+    float scale = 1.0f;
+    if (w > maxDrawSize || h > maxDrawSize) {
+      float scaleX = (float)maxDrawSize / w;
+      float scaleY = (float)maxDrawSize / h;
+      scale = fminf(scaleX, scaleY);
+    }
+
+    int drawW = (int)(w * scale);
+    int drawH = (int)(h * scale);
+
+    int row = i / inventory->columns;
+    int col = i % inventory->columns;
+    int cellX = offsetX + col * cellSize;
+    int cellY = offsetY + row * cellSize;
+
+    int cellCenterX = cellX + (cellSize - drawW) / 2;
+    int cellCenterY = cellY + (cellSize - drawH) / 2;
+
+    if (virtualMouse.x >= cellCenterX && virtualMouse.x < cellCenterX + drawW &&
+        virtualMouse.y >= cellCenterY && virtualMouse.y < cellCenterY + drawH) {
+
+      // Hit detected — now check combinability (logic from entities.c TryCombineItems)
+      if (currentItem->name[0] != '\0') {
+        const Item *hovered = &items[i];
+
+        bool A_matches_B = currentItem->combinable_with[0] &&
+                           strcmp(currentItem->combinable_with, hovered->name) == 0;
+        bool B_matches_A = hovered->combinable_with[0] &&
+                           strcmp(hovered->combinable_with, currentItem->name) == 0;
+
+        if (A_matches_B || B_matches_A) {
+          SetCursor("combine.png", cursorTexture, useCursor);
+          return true;
+        }
+      }
+    }
+  }
+
+  return false;
+}

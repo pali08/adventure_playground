@@ -80,9 +80,15 @@ int main(void) {
     DrawCurrentItemToRenderTexture(target, &currentItem, virtualMouse);
 
     // Lowest priority: room items
+    cursorChanged |= HandleInventoryItemHover(
+        inventoryItems, inventory.itemCount, virtualMouse, &cursorTexture,
+        &useCustomCursor, &currentItem, &inventory);
     cursorChanged |=
         HandleItemHover(items, room.itemCount, virtualMouse, &cursorTexture,
                         &useCustomCursor, &currentItem);
+
+    cursorChanged |= HandlePersonHover(persons, room.personCount, virtualMouse,
+                                       &cursorTexture, &useCustomCursor);
 
     // Only if *none* matched → reset to default
     if (!cursorChanged) {
