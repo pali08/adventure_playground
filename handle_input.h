@@ -18,5 +18,10 @@ void HandleInventoryItemClicks(const Item *items, int *itemCount,
                                Item *currentItem);
 void HandleOtherClicks(Item *inventoryItems, int *inventoryItemCount,
                        Item *currentItem);
+void SetCursor(const char *cursorName, Texture2D *cursorTexture,
+               bool *useCursor);
+bool HandleItemHover(Item *items, int itemCount, Vector2 virtualMouse,
+                     Texture2D *cursorTexture, bool *useCursor,
+                     Item *currentItem);
 
 #endif // RENDERING_H

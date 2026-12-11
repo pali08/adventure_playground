@@ -1,6 +1,9 @@
 #include "animation.h"
 #include "constants.h"
 #include "entities.h"
+// #define RAYLIB_VERSION 601
+#define RAYLIB_SUPPORT_CUSTOM_CURSORS 1
+// Optional: if you want modern behavior
 #include "raylib.h"
 #include <math.h>
 #include <stdint.h>
@@ -257,3 +260,122 @@ void HandleOtherClicks(Item *inventoryItems, int *inventoryItemCount,
                           MAX_INVENTORY_ITEMS, currentItem);
   }
 }
+
+void SetCursor(const char *cursorName, Texture2D *cursorTexture,
+               bool *useCursor) {
+  if (!cursorName || !cursorTexture || !useCursor)
+    return;
+
+  // Unload previous cursor if active
+  if (cursorTexture->id != 0) {
+    UnloadTexture(*cursorTexture);
+    *cursorTexture = (Texture2D){0};
+  }
+
+  if (cursorName[0] == '\0') {
+    *useCursor = false;
+    return;
+  }
+
+  char path[MAX_PATH_LEN];
+  snprintf(path, sizeof(path), "%s/%s", ASSETS_CURSORS_DIR, cursorName);
+
+  Texture2D tex = LoadTexture(path);
+  if (tex.id == 0) {
+    TraceLog(LOG_WARNING, "Failed to load cursor: %s", path);
+    *useCursor = false;
+    return;
+  }
+
+  *cursorTexture = tex;
+  *useCursor = true;
+}
+
+// Optional: cleanup helper (can be called in main.c during exit)
+void UnloadCursor(Texture2D *cursorTexture, bool *useCursor) {
+  if (cursorTexture && cursorTexture->id != 0) {
+    UnloadTexture(*cursorTexture);
+    *cursorTexture = (Texture2D){0};
+  }
+  if (useCursor)
+    *useCursor = false;
+}
+
+// Add helper for hit test
+static int GetHoveredItemIndex(Item *items, int itemCount,
+                               Vector2 virtualMouse) {
+  for (int i = 0; i < itemCount; i++) {
+    const Animation *anim = &items[i].anim;
+    if (!anim->active || anim->frames.animFrameCount == 0)
+      continue;
+
+    int idx = anim->animIndex;
+    Vector2 size = anim->frames.animSizes[idx];
+    if (virtualMouse.x < anim->position.x ||
+        virtualMouse.x >= anim->position.x + size.x ||
+        virtualMouse.y < anim->position.y ||
+        virtualMouse.y >= anim->position.y + size.y) {
+      continue;
+    }
+
+    int px = (int)(virtualMouse.x - anim->position.x);
+    int py = (int)(virtualMouse.y - anim->position.y);
+    Image img = anim->frames.animImages[idx];
+    if (px >= 0 && px < img.width && py >= 0 && py < img.height) {
+      uint8_t *pixels = (uint8_t *)img.data;
+      uint8_t alpha = pixels[(py * img.width + px) * 4 + 3];
+      if (alpha > 128)
+        return i;
+    }
+  }
+  return -1;
+}
+
+// === HOVER cursor handler ===
+bool HandleItemHover(Item *items, int itemCount, Vector2 virtualMouse,
+                     Texture2D *cursorTexture, bool *useCursor,
+                     Item *currentItem) {
+  int i = GetHoveredItemIndex(items, itemCount, virtualMouse);
+  if (i < 0)
+    return false;
+
+  const Item *item = &items[i];
+
+  // Priority 1: combinable or modifies currentItem?
+  if (currentItem->name[0] != '\0') {
+    bool A_matches_B = currentItem->combinable_with[0] &&
+                       strcmp(currentItem->combinable_with, item->name) == 0;
+    bool B_matches_A = item->combinable_with[0] &&
+                       strcmp(item->combinable_with, currentItem->name) == 0;
+    bool canCombine = A_matches_B || B_matches_A;
+
+    bool modifiesCurrent = item->modifies_item[0] &&
+                           strcmp(item->modifies_item, currentItem->name) == 0;
+
+    if (canCombine || modifiesCurrent) {
+      SetCursor("combine.png", cursorTexture, useCursor);
+      return true;
+    }
+  }
+
+  // Priority 2: type-based cursors
+  if (strncmp(item->type, "watchable", 9) == 0) {
+    SetCursor("cursor_eye.png", cursorTexture, useCursor);
+  } else if (strncmp(item->type, "searchable", 10) == 0) {
+    SetCursor("cursor_search.png", cursorTexture, useCursor);
+  } else if (strcmp(item->type, "takeable") == 0) {
+    SetCursor("cursor_hand.png", cursorTexture, useCursor);
+  } else if (strncmp(item->type, "door", 4) == 0) {
+    SetCursor("go.png", cursorTexture, useCursor);
+  } else if (strncmp(item->type, "switchable", 10) == 0) {
+    SetCursor("switch_cursor.png", cursorTexture, useCursor);
+  } else if (strncmp(item->type, "readable", 8) == 0) {
+    SetCursor("mag_cglass.png", cursorTexture, useCursor);
+  } else {
+    SetCursor("cursor_indexfinger.png", cursorTexture, useCursor);
+  }
+
+  return true;
+}
+
+

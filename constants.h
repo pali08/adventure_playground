@@ -6,6 +6,8 @@
 #define ASSETS_ANIMATIONS_DIR "assets/animations"
 #define ASSETS_BACKGROUNDS_DIR "assets/backgrounds"
 #define ASSETS_SOUNDS_DIR "assets/sounds"
+#define ASSETS_CURSORS_DIR "assets/cursors"
+
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))

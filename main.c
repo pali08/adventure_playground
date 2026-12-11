@@ -14,6 +14,11 @@ int main(void) {
   const int screenHeight = size[1];
 
   InitializeWindow(screenWidth, screenHeight, GAME_WIDTH, GAME_HEIGHT);
+  HideCursor();
+  Texture2D cursorTexture = {0};
+  bool useCustomCursor = false;
+
+  SetCursor("cursor_indexfinger.png", &cursorTexture, &useCustomCursor);
   RenderTexture2D target = InitializeRenderTexture(GAME_WIDTH, GAME_HEIGHT);
 
   // Animation animations[MAX_ANIMATIONS];
@@ -52,6 +57,8 @@ int main(void) {
   printf("Room invisible persons count: %d\n", room.invisiblePersonCount);
 
   while (!WindowShouldClose()) {
+    bool cursorChanged = false;
+
     float scale = CalculateScaleFactor();
     Vector2 virtualMouse = CalculateVirtualMouse(scale);
 
@@ -71,6 +78,25 @@ int main(void) {
     DrawInventoryToRenderTexture(target, &inventory, inventoryItems,
                                  inventory.itemCount); // no indices
     DrawCurrentItemToRenderTexture(target, &currentItem, virtualMouse);
+
+    // Lowest priority: room items
+    cursorChanged |=
+        HandleItemHover(items, room.itemCount, virtualMouse, &cursorTexture,
+                        &useCustomCursor, &currentItem);
+
+    // Only if *none* matched → reset to default
+    if (!cursorChanged) {
+      SetCursor("cursor_indexfinger.png", &cursorTexture, &useCustomCursor);
+    }
+    BeginTextureMode(target);
+
+    // ✅ Draw custom cursor LAST — on top of everything
+    if (useCustomCursor && cursorTexture.id != 0) {
+      DrawTexture(cursorTexture,
+                  (int)(virtualMouse.x - cursorTexture.width / 2.0f),
+                  (int)(virtualMouse.y - cursorTexture.height / 2.0f), WHITE);
+    }
+    EndTextureMode();
 
     // Click handling — no indices passed
     HandleItemClicks(items, persons, &room, &background, &room.itemCount,
