@@ -641,7 +641,8 @@ void HandleSwitchable(Item *items, int clickedItemIndex, int *itemCount,
            animPath);
 }
 
-void HandleReadable(Item *items, int clickedItemIndex, int *itemCount, Room *room) {
+void HandleReadable(Item *items, int clickedItemIndex, int *itemCount,
+                    Room *room) {
   if (!items || clickedItemIndex < 0 || clickedItemIndex >= *itemCount)
     return;
 
@@ -666,7 +667,8 @@ void HandleReadable(Item *items, int clickedItemIndex, int *itemCount, Room *roo
 
   if (tokenCount < 4) {
     TraceLog(LOG_WARNING,
-             "Invalid readable item type format (expected 4 colon-separated tokens): '%s'",
+             "Invalid readable item type format (expected 4 colon-separated "
+             "tokens): '%s'",
              item->type);
     return;
   }
@@ -700,7 +702,8 @@ void HandleReadable(Item *items, int clickedItemIndex, int *itemCount, Room *roo
 
   if (partCount != 2) {
     TraceLog(LOG_WARNING,
-             "readable switch_item part must be of form <item>*<new_item>-<room>, got '%s'",
+             "readable switch_item part must be of form "
+             "<item>*<new_item>-<room>, got '%s'",
              tokens[3]);
     return;
   }
@@ -722,9 +725,10 @@ void HandleReadable(Item *items, int clickedItemIndex, int *itemCount, Room *roo
   }
 
   if (starCount != 2) {
-    TraceLog(LOG_WARNING,
-             "readable switch_item first part must be 'old_item*new_item', got '%s'",
-             part0);
+    TraceLog(
+        LOG_WARNING,
+        "readable switch_item first part must be 'old_item*new_item', got '%s'",
+        part0);
     return;
   }
 
@@ -733,18 +737,75 @@ void HandleReadable(Item *items, int clickedItemIndex, int *itemCount, Room *roo
   const char *room_to_modify = parts[1];
 
   if (strcmp(old_item, "none") == 0) {
-    int res = ModifyItemInJson(room_to_modify, new_item, "visible",
-                               &(const int){1});
+    int res =
+        ModifyItemInJson(room_to_modify, new_item, "visible", &(const int){1});
     if (res == 0) {
       TraceLog(LOG_INFO, "Made item '%s' visible in room '%s' via readable",
                new_item, room_to_modify);
     } else {
-      TraceLog(LOG_ERROR, "Failed to modify item '%s' in room '%s'",
-               new_item, room_to_modify);
+      TraceLog(LOG_ERROR, "Failed to modify item '%s' in room '%s'", new_item,
+               room_to_modify);
     }
   } else {
     TraceLog(LOG_WARNING,
-             "readable switch_item only supports 'none' as old_item currently, got '%s'",
+             "readable switch_item only supports 'none' as old_item currently, "
+             "got '%s'",
              old_item);
   }
+}
+
+void ModifyItemFromInventoryByItemInRoom(Item *items, int *itemCount,
+                                         Room *room, Item *currentItem,
+                                         int clickedItemIndex,
+                                         Item *inventoryItems,
+                                         int *inventoryItemCount) {
+  if (!items || clickedItemIndex < 0 || clickedItemIndex >= *itemCount ||
+      !currentItem || currentItem->name[0] == '\0')
+    return;
+
+  Item *clickedItem = &items[clickedItemIndex];
+
+  if (clickedItem->modifies_item[0] == '\0')
+    return;
+
+  if (strcmp(currentItem->name, clickedItem->modifies_item) != 0)
+    return;
+
+  if (clickedItem->modification_resulting_item_name[0] == '\0') {
+    TraceLog(LOG_WARNING,
+             "Clicked item '%s' modifies '%s' but has no "
+             "modification_resulting_item_name",
+             clickedItem->name, currentItem->name);
+    return;
+  }
+
+  int resultIndex =
+      FindItemIndexByName(room->invisibleItems, room->invisibleItemCount,
+                          clickedItem->modification_resulting_item_name);
+  if (resultIndex < 0) {
+    TraceLog(LOG_WARNING,
+             "Resulting item '%s' not found in room.invisibleItems",
+             clickedItem->modification_resulting_item_name);
+    return;
+  }
+
+  // COPY the item (safe after removal)
+  Item resultingItem = room->invisibleItems[resultIndex];
+
+  // Unload old animation (if any) and load fresh one
+  UnloadAnimation(&resultingItem.anim);
+
+  char animPath[MAX_PATH_LEN];
+  snprintf(animPath, sizeof(animPath), "%s/%s", ASSETS_ANIMATIONS_DIR,
+           resultingItem.name);
+  resultingItem.anim = LoadAnimation(animPath, resultingItem.anim.fps,
+                                     resultingItem.anim.position);
+  resultingItem.anim.active = true;
+
+  // Null out consumed currentItem
+  *currentItem = (Item){0};
+
+  // Remove from invisible, add to visible items
+  RemoveItem(room->invisibleItems, &room->invisibleItemCount, resultIndex);
+  AddItem(items, itemCount, MAX_ITEMS, &resultingItem);
 }

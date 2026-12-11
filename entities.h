@@ -108,7 +108,14 @@ void AddItemsFromSearchableItemToInventory(Item *items, int *itemCount,
                                            int *inventoryItemCount,
                                            Inventory *inventory,
                                            int clickedItemIndex);
-void HandleSwitchable(Item *items, int clickedItemIndex, int *itemCount, Room *room);
-void HandleReadable(Item *items, int clickedItemIndex, int *itemCount, Room *room);
+void HandleSwitchable(Item *items, int clickedItemIndex, int *itemCount,
+                      Room *room);
+void HandleReadable(Item *items, int clickedItemIndex, int *itemCount,
+                    Room *room);
+void ModifyItemFromInventoryByItemInRoom(Item *items, int *itemCount,
+                                         Room *room, Item *currentItem,
+                                         int clickedItemIndex,
+                                         Item *inventoryItems,
+                                         int *inventoryItemCount);
 
 #endif // ENTITIES_H

@@ -114,6 +114,13 @@ static void LoadItemFromJSON(const cJSON *itemObj, Item *items,
           cJSON_GetStringValue(cJSON_GetObjectItem(
               itemObj, "make_some_other_item_in_room_takeable")),
           sizeof(temp.make_some_other_item_in_room_takeable));
+  CopyStr(temp.modifies_item,
+          cJSON_GetStringValue(cJSON_GetObjectItem(itemObj, "modifies_item")),
+          sizeof(temp.modifies_item));
+  CopyStr(temp.modification_resulting_item_name,
+          cJSON_GetStringValue(
+              cJSON_GetObjectItem(itemObj, "modification_resulting_item_name")),
+          sizeof(temp.modification_resulting_item_name));
 
   cJSON *returnToInv =
       cJSON_GetObjectItem(itemObj, "return_to_inventory_after_combine");

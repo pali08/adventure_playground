@@ -77,6 +77,9 @@ void HandleItemClicks(Item *items, Person *persons, Room *room,
             continue; // skip further handling (don’t take, don’t combine)
           }
           if (currentItem->name[0] != '\0') {
+            ModifyItemFromInventoryByItemInRoom(items, itemCount, room,
+                                                currentItem, i, inventoryItems,
+                                                inventoryItemCount);
             CombineItemsInRoomAndInventory(items, itemCount, room, currentItem,
                                            i, inventoryItems,
                                            inventoryItemCount);
