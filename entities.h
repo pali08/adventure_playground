@@ -109,5 +109,6 @@ void AddItemsFromSearchableItemToInventory(Item *items, int *itemCount,
                                            Inventory *inventory,
                                            int clickedItemIndex);
 void HandleSwitchable(Item *items, int clickedItemIndex, int *itemCount, Room *room);
+void HandleReadable(Item *items, int clickedItemIndex, int *itemCount, Room *room);
 
 #endif // ENTITIES_H

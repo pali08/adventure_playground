@@ -122,7 +122,7 @@
 			"visible":	true,
 			"combinable_with":	"",
 			"resulting_item_name":	"",
-			"type":	"takeable",
+			"type":	"readable:none:switch_item:none*laborka_icon-map",
 			"take_message":	"",
 			"combine_message":	"",
 			"make_some_other_item_in_room_takeable":	"",

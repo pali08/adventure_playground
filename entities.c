@@ -640,3 +640,111 @@ void HandleSwitchable(Item *items, int clickedItemIndex, int *itemCount,
   TraceLog(LOG_INFO, "Switchable item '%s' now shows animation: %s", item->name,
            animPath);
 }
+
+void HandleReadable(Item *items, int clickedItemIndex, int *itemCount, Room *room) {
+  if (!items || clickedItemIndex < 0 || clickedItemIndex >= *itemCount)
+    return;
+
+  Item *item = &items[clickedItemIndex];
+  if (!item->type[0] || strncmp(item->type, "readable", 8) != 0)
+    return;
+
+  // Split item->type by ":"
+  char typeCopy[MAX_TYPE_LEN];
+  strncpy(typeCopy, item->type, MAX_TYPE_LEN - 1);
+  typeCopy[MAX_TYPE_LEN - 1] = '\0';
+
+  char *saveptr = NULL;
+  char *tokens[4] = {NULL};
+  int tokenCount = 0;
+
+  char *token = strtok_r(typeCopy, ":", &saveptr);
+  while (token && tokenCount < 4) {
+    tokens[tokenCount++] = token;
+    token = strtok_r(NULL, ":", &saveptr);
+  }
+
+  if (tokenCount < 4) {
+    TraceLog(LOG_WARNING,
+             "Invalid readable item type format (expected 4 colon-separated tokens): '%s'",
+             item->type);
+    return;
+  }
+
+  // tokens[0] = "readable"
+  // tokens[1] = "none" (skip; currently unused)
+  // tokens[2] = "switch_item"
+  // tokens[3] = "none*car.png-garage"
+
+  if (strcmp(tokens[2], "switch_item") != 0) {
+    TraceLog(LOG_WARNING,
+             "readable type 3rd token must be 'switch_item', got '%s'",
+             tokens[2]);
+    return;
+  }
+
+  // Parse tokens[3]: "none*car.png-garage" → split by "-"
+  char token4Copy[MAX_TYPE_LEN];
+  strncpy(token4Copy, tokens[3], MAX_TYPE_LEN - 1);
+  token4Copy[MAX_TYPE_LEN - 1] = '\0';
+
+  char *parts[2] = {NULL};
+  int partCount = 0;
+  char *saveptr_b = NULL;
+  char *token_b = strtok_r(token4Copy, "-", &saveptr_b);
+
+  while (token_b && partCount < 2) {
+    parts[partCount++] = token_b;
+    token_b = strtok_r(NULL, "-", &saveptr_b);
+  }
+
+  if (partCount != 2) {
+    TraceLog(LOG_WARNING,
+             "readable switch_item part must be of form <item>*<new_item>-<room>, got '%s'",
+             tokens[3]);
+    return;
+  }
+
+  // Split first part: "none*car.png"
+  char *part0 = parts[0];
+  char part0Copy[MAX_TYPE_LEN];
+  strncpy(part0Copy, part0, MAX_TYPE_LEN - 1);
+  part0Copy[MAX_TYPE_LEN - 1] = '\0';
+
+  char *starTokens[2] = {NULL};
+  int starCount = 0;
+  char *saveptr_star = NULL;
+  char *starToken = strtok_r(part0Copy, "*", &saveptr_star);
+
+  while (starToken && starCount < 2) {
+    starTokens[starCount++] = starToken;
+    starToken = strtok_r(NULL, "*", &saveptr_star);
+  }
+
+  if (starCount != 2) {
+    TraceLog(LOG_WARNING,
+             "readable switch_item first part must be 'old_item*new_item', got '%s'",
+             part0);
+    return;
+  }
+
+  const char *old_item = starTokens[0];
+  const char *new_item = starTokens[1];
+  const char *room_to_modify = parts[1];
+
+  if (strcmp(old_item, "none") == 0) {
+    int res = ModifyItemInJson(room_to_modify, new_item, "visible",
+                               &(const int){1});
+    if (res == 0) {
+      TraceLog(LOG_INFO, "Made item '%s' visible in room '%s' via readable",
+               new_item, room_to_modify);
+    } else {
+      TraceLog(LOG_ERROR, "Failed to modify item '%s' in room '%s'",
+               new_item, room_to_modify);
+    }
+  } else {
+    TraceLog(LOG_WARNING,
+             "readable switch_item only supports 'none' as old_item currently, got '%s'",
+             old_item);
+  }
+}
