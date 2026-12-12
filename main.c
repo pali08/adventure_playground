@@ -7,6 +7,7 @@
 #include "rendering.h"
 #include "screen_setup.h"
 #include <stdio.h>
+#include <string.h>
 
 int main(void) {
   unsigned short *size = get_screen_size();
@@ -30,6 +31,24 @@ int main(void) {
   Item currentItem = {0};
   bool roomSwitchRequested = false;
   char nextRoomName[MAX_NAME_LEN] = {0};
+  char hoveredDescription[512] = {0};
+
+  int codepoints[256];
+  int count = 0;
+
+  for (int i = 0x20; i <= 0x17F; i++) {
+    codepoints[count++] = i;
+  }
+
+  Font font = LoadFontEx(ASSETS_FONTS, 32, codepoints, count);
+
+  // Add debugging:
+  if (FileExists(ASSETS_FONTS)) {
+    TraceLog(LOG_INFO, "Font file found!");
+  } else {
+    TraceLog(LOG_WARNING, "Font file NOT found at %s", ASSETS_FONTS);
+    TraceLog(LOG_INFO, "Current dir: %s", GetWorkingDirectory());
+  }
 
   LoadRoom(ASSETS_ROOMS_DIR "/descriptions_nadr.json", &room, items,
            room.invisibleItems, MAX_ITEMS, MAX_ITEMS, persons,
@@ -57,7 +76,18 @@ int main(void) {
   printf("Room invisible persons count: %d\n", room.invisiblePersonCount);
 
   while (!WindowShouldClose()) {
+    if (font.glyphs == NULL || font.recs == NULL) {
+      TraceLog(LOG_ERROR, "FONT: Failed to load font %s", ASSETS_FONTS);
+    } else {
+      TraceLog(LOG_INFO, "FONT: Loaded %d glyphs", font.glyphCount);
+    }
+
+    char testUtf8[] = {0xC5, 0xBD, '\0'};
+    printf("Raw UTF-8: %s\n", testUtf8); // Should print "ž"
+
     bool cursorChanged = false;
+    hoveredDescription[0] = '\0';
+
 
     float scale = CalculateScaleFactor();
     Vector2 virtualMouse = CalculateVirtualMouse(scale);
@@ -71,6 +101,7 @@ int main(void) {
     BeginTextureMode(target);
     ClearBackground(DARKGRAY);
     DrawTexture(background, 0, 0, WHITE);
+
     EndTextureMode();
 
     DrawItemsToRenderTexture(target, items, room.itemCount);       // no indices
@@ -80,16 +111,17 @@ int main(void) {
     DrawCurrentItemToRenderTexture(target, &currentItem, virtualMouse);
 
     // Lowest priority: room items
+    // In main.c while loop:
     cursorChanged |= HandleInventoryItemHover(
         inventoryItems, inventory.itemCount, virtualMouse, &cursorTexture,
-        &useCustomCursor, &currentItem, &inventory);
-    cursorChanged |=
-        HandleItemHover(items, room.itemCount, virtualMouse, &cursorTexture,
-                        &useCustomCursor, &currentItem);
-
-    cursorChanged |= HandlePersonHover(persons, room.personCount, virtualMouse,
-                                       &cursorTexture, &useCustomCursor);
-
+        &useCustomCursor, &currentItem, &inventory, hoveredDescription,
+        sizeof(hoveredDescription));
+    cursorChanged |= HandleItemHover(
+        items, room.itemCount, virtualMouse, &cursorTexture, &useCustomCursor,
+        &currentItem, hoveredDescription, sizeof(hoveredDescription));
+    cursorChanged |= HandlePersonHover(
+        persons, room.personCount, virtualMouse, &cursorTexture,
+        &useCustomCursor, hoveredDescription, sizeof(hoveredDescription));
     // Only if *none* matched → reset to default
     if (!cursorChanged) {
       SetCursor("cursor_indexfinger.png", &cursorTexture, &useCustomCursor);
@@ -113,6 +145,7 @@ int main(void) {
     HandleInventoryItemClicks(inventoryItems, &inventory.itemCount, &inventory,
                               virtualMouse, &currentItem);
     HandleOtherClicks(inventoryItems, &inventory.itemCount, &currentItem);
+    DrawDescription(hoveredDescription, font, target);
     PresentToScreen(target, scale, GAME_WIDTH, GAME_HEIGHT);
   }
   for (int i = 0; i < room.personCount; i++)

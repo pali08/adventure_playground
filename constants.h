@@ -7,6 +7,7 @@
 #define ASSETS_BACKGROUNDS_DIR "assets/backgrounds"
 #define ASSETS_SOUNDS_DIR "assets/sounds"
 #define ASSETS_CURSORS_DIR "assets/cursors"
+#define ASSETS_FONTS "assets/fonts/DejaVuSansCondensed-Bold.ttf"
 
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))

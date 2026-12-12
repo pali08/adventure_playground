@@ -334,13 +334,18 @@ static int GetHoveredItemIndex(Item *items, int itemCount,
 // === HOVER cursor handler ===
 bool HandleItemHover(Item *items, int itemCount, Vector2 virtualMouse,
                      Texture2D *cursorTexture, bool *useCursor,
-                     Item *currentItem) {
+                     Item *currentItem, char *descriptionBuffer,
+                     int bufferSize) {
   int i = GetHoveredItemIndex(items, itemCount, virtualMouse);
-  if (i < 0)
+  if (i < 0) {
+    // ✅ FIXED: Do NOT clear description buffer on no-hit
     return false;
-
+  }
   const Item *item = &items[i];
-
+  if (descriptionBuffer && bufferSize > 0) {
+    strncpy(descriptionBuffer, item->description, bufferSize - 1);
+    descriptionBuffer[bufferSize - 1] = '\0';
+  }
   // Priority 1: combinable or modifies currentItem?
   if (currentItem->name[0] != '\0') {
     bool A_matches_B = currentItem->combinable_with[0] &&
@@ -379,8 +384,9 @@ bool HandleItemHover(Item *items, int itemCount, Vector2 virtualMouse,
 }
 
 bool HandlePersonHover(const Person *persons, int personCount,
-                              Vector2 virtualMouse, Texture2D *cursorTexture,
-                              bool *useCursor) {
+                       Vector2 virtualMouse, Texture2D *cursorTexture,
+                       bool *useCursor, char *descriptionBuffer,
+                       int bufferSize) {
   for (int i = 0; i < personCount; i++) {
     const Animation *anim = &persons[i].anim;
     if (!anim->active || anim->frames.animFrameCount == 0)
@@ -402,6 +408,12 @@ bool HandlePersonHover(const Person *persons, int personCount,
         uint8_t *pixels = (uint8_t *)img.data;
         uint8_t alpha = pixels[(py * img.width + px) * 4 + 3];
         if (alpha > 128) {
+          // Person hit! Set description if buffer provided
+          if (descriptionBuffer && bufferSize > 0) {
+            strncpy(descriptionBuffer, persons[i].description, bufferSize - 1);
+            descriptionBuffer[bufferSize - 1] = '\0';
+          }
+
           // Person hit! Now set cursor based on type
           const char *cursorName = "mouth_cursor.png"; // default
           SetCursor(cursorName, cursorTexture, useCursor);
@@ -411,14 +423,16 @@ bool HandlePersonHover(const Person *persons, int personCount,
     }
   }
 
+  // ⚠️ DO NOT CLEAR BUFFER HERE — leave it alone if no hit!
   return false;
 }
 
 // === HOVER cursor handler for inventory items ===
-// === Simplified hover handler: only combinable cursor check ===
+// === HOVER cursor handler for inventory items ===
 bool HandleInventoryItemHover(Item *items, int itemCount, Vector2 virtualMouse,
                               Texture2D *cursorTexture, bool *useCursor,
-                              Item *currentItem, Inventory *inventory) {
+                              Item *currentItem, Inventory *inventory,
+                              char *descriptionBuffer, int bufferSize) {
   if (!inventory || !items || itemCount <= 0)
     return false;
 
@@ -464,22 +478,33 @@ bool HandleInventoryItemHover(Item *items, int itemCount, Vector2 virtualMouse,
     if (virtualMouse.x >= cellCenterX && virtualMouse.x < cellCenterX + drawW &&
         virtualMouse.y >= cellCenterY && virtualMouse.y < cellCenterY + drawH) {
 
-      // Hit detected — now check combinability (logic from entities.c TryCombineItems)
+      // ✅ Fill description ONLY ON HIT
+      if (descriptionBuffer && bufferSize > 0) {
+        strncpy(descriptionBuffer, items[i].description, bufferSize - 1);
+        descriptionBuffer[bufferSize - 1] = '\0';
+      }
+
+      // Also check combinable cursor (existing logic)
       if (currentItem->name[0] != '\0') {
         const Item *hovered = &items[i];
 
-        bool A_matches_B = currentItem->combinable_with[0] &&
-                           strcmp(currentItem->combinable_with, hovered->name) == 0;
-        bool B_matches_A = hovered->combinable_with[0] &&
-                           strcmp(hovered->combinable_with, currentItem->name) == 0;
+        bool A_matches_B =
+            currentItem->combinable_with[0] &&
+            strcmp(currentItem->combinable_with, hovered->name) == 0;
+        bool B_matches_A =
+            hovered->combinable_with[0] &&
+            strcmp(hovered->combinable_with, currentItem->name) == 0;
 
         if (A_matches_B || B_matches_A) {
           SetCursor("combine.png", cursorTexture, useCursor);
           return true;
         }
       }
+
+      return true; // hit detected
     }
   }
 
+  // ✅ DO NOT clear description buffer here — let the caller (main.c) decide
   return false;
 }

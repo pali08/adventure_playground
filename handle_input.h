@@ -22,12 +22,15 @@ void SetCursor(const char *cursorName, Texture2D *cursorTexture,
                bool *useCursor);
 bool HandleItemHover(Item *items, int itemCount, Vector2 virtualMouse,
                      Texture2D *cursorTexture, bool *useCursor,
-                     Item *currentItem);
+                     Item *currentItem, char *descriptionBuffer,
+                     int bufferSize);
 bool HandlePersonHover(const Person *persons, int personCount,
                        Vector2 virtualMouse, Texture2D *cursorTexture,
-                       bool *useCursor);
+                       bool *useCursor, char *descriptionBuffer,
+                       int bufferSize);
 bool HandleInventoryItemHover(Item *items, int itemCount, Vector2 virtualMouse,
                               Texture2D *cursorTexture, bool *useCursor,
-                              Item *currentItem, Inventory *inventory);
+                              Item *currentItem, Inventory *inventory,
+                              char *descriptionBuffer, int bufferSize);
 
 #endif // RENDERING_H

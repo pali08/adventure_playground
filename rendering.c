@@ -2,6 +2,7 @@
 #include "raylib.h"
 #include <math.h>
 #include <stdint.h>
+#include <string.h>
 
 void DrawItemsToRenderTexture(RenderTexture2D target, const Item *items,
                               int itemCount) {
@@ -181,4 +182,54 @@ void PresentToScreen(RenderTexture2D target, float scale, int gameWidth,
                              gameWidth * scale, gameHeight * scale},
                  (Vector2){0, 0}, 0.0f, WHITE);
   EndDrawing();
+}
+
+void DrawDescription(char *hoveredDescription, Font font, RenderTexture2D target) {
+if (hoveredDescription[0]) {
+      int margin = 20;
+      int lineHeight = 24; // font size (20) + padding for descenders/ascenders
+      int y = GAME_HEIGHT - margin - lineHeight;
+
+      // Split into lines manually (simple, no dynamic allocation)
+      char lines[8][256]; // support up to 8 lines of ≤255 chars each
+      int lineCount = 0;
+      char *token = strtok(hoveredDescription, "\n");
+      while (token && lineCount < 8) {
+        strncpy(lines[lineCount], token, 255);
+        lines[lineCount][255] = '\0'; // ensure null-termination
+        lineCount++;
+        token = strtok(NULL, "\n");
+      }
+
+      // Compute max width of all lines
+      int maxWidth = 0;
+      for (int i = 0; i < lineCount; i++) {
+        int w = MeasureText(lines[i], 20);
+        if (w > maxWidth)
+          maxWidth = w;
+      }
+
+      // Total height = lineCount * lineHeight
+      int totalHeight = lineCount * lineHeight;
+
+      // Background rectangle with 2px padding
+      float x = (float)margin - 2;
+      float rectY = (float)y - 2;
+      float rectW = (float)maxWidth + 4;
+      float rectH = (float)totalHeight + 4;
+
+      BeginTextureMode(target);
+      DrawRectangleRec((Rectangle){x, rectY, rectW, rectH}, WHITE);
+
+      for (int i = 0; i < lineCount; i++) {
+        int drawY = y + i * lineHeight;
+        // Draw text on top
+        DrawTextEx(font, hoveredDescription,
+                   (Vector2){margin, y}, y, 20, BLACK);
+        DrawTextEx(font, hoveredDescription,
+                   (Vector2){margin + 1, y + 1}, 20, 1.0f, BLACK); // shadow
+      }
+      EndTextureMode();
+    }
+
 }
