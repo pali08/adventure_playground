@@ -259,7 +259,7 @@ void DrawCurrentMessage(char *text, Font font, RenderTexture2D target) {
   const float spacing = 0.0f;
   const int lineHeight = (int)MeasureTextEx(font, "M", fontSize, spacing).y;
   const int maxLines = 8;
-  const int padding = 5;
+  const int padding = 1;
   const int maxLineWidth = GAME_WIDTH - 2 * padding;
 
   // Step 1: Split into wrapped lines
