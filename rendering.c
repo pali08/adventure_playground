@@ -184,52 +184,60 @@ void PresentToScreen(RenderTexture2D target, float scale, int gameWidth,
   EndDrawing();
 }
 
-void DrawDescription(char *hoveredDescription, Font font, RenderTexture2D target) {
-if (hoveredDescription[0]) {
-      int margin = 20;
-      int lineHeight = 24; // font size (20) + padding for descenders/ascenders
-      int y = GAME_HEIGHT - margin - lineHeight;
+void DrawDescription(char *hoveredDescription, Font font, RenderTexture2D target, Vector2 cursor) {
+  if (!hoveredDescription || !hoveredDescription[0]) return;
 
-      // Split into lines manually (simple, no dynamic allocation)
-      char lines[8][256]; // support up to 8 lines of ≤255 chars each
-      int lineCount = 0;
-      char *token = strtok(hoveredDescription, "\n");
-      while (token && lineCount < 8) {
-        strncpy(lines[lineCount], token, 255);
-        lines[lineCount][255] = '\0'; // ensure null-termination
-        lineCount++;
-        token = strtok(NULL, "\n");
-      }
+  const int margin = 12;
+  const int lineHeight = 24;  // ~20 font size + padding
+  const int boxPadding = 6;
 
-      // Compute max width of all lines
-      int maxWidth = 0;
-      for (int i = 0; i < lineCount; i++) {
-        int w = MeasureText(lines[i], 20);
-        if (w > maxWidth)
-          maxWidth = w;
-      }
+  // Split into lines manually
+  char lines[8][256];
+  int lineCount = 0;
+  char *token = strtok(hoveredDescription, "\n");
+  while (token && lineCount < 8) {
+    strncpy(lines[lineCount], token, 255);
+    lines[lineCount][255] = '\0';
+    lineCount++;
+    token = strtok(NULL, "\n");
+  }
 
-      // Total height = lineCount * lineHeight
-      int totalHeight = lineCount * lineHeight;
+  // Measure max width
+  int maxWidth = 0;
+  for (int i = 0; i < lineCount; i++) {
+    int w = MeasureText(lines[i], 20);
+    if (w > maxWidth) maxWidth = w;
+  }
 
-      // Background rectangle with 2px padding
-      float x = (float)margin - 2;
-      float rectY = (float)y - 2;
-      float rectW = (float)maxWidth + 4;
-      float rectH = (float)totalHeight + 4;
+  int boxW = maxWidth + 2 * boxPadding;
+  int boxH = lineCount * lineHeight + 2 * boxPadding;
 
-      BeginTextureMode(target);
-      DrawRectangleRec((Rectangle){x, rectY, rectW, rectH}, WHITE);
+  // X: right of cursor if cursor < half screen, else left of cursor
+  int baseX = (int)cursor.x + (cursor.x < GAME_WIDTH / 2 ? margin : -boxW - margin);
+  int baseY = (int)cursor.y - boxH - margin; // above cursor
 
-      for (int i = 0; i < lineCount; i++) {
-        int drawY = y + i * lineHeight;
-        // Draw text on top
-        DrawTextEx(font, hoveredDescription,
-                   (Vector2){margin, y}, y, 20, BLACK);
-        DrawTextEx(font, hoveredDescription,
-                   (Vector2){margin + 1, y + 1}, 20, 1.0f, BLACK); // shadow
-      }
-      EndTextureMode();
-    }
+  // Clamp to screen bounds
+  if (baseX < margin) baseX = margin;
+  if (baseX + boxW > GAME_WIDTH - margin) baseX = GAME_WIDTH - margin - boxW;
+  if (baseY < margin) baseY = margin;
+  if (baseY + boxH > GAME_HEIGHT - margin) baseY = GAME_HEIGHT - margin - boxH;
 
+  // Background box
+  Rectangle box = {
+    (float)baseX - boxPadding,
+    (float)baseY - boxPadding,
+    (float)boxW,
+    (float)boxH
+  };
+
+  BeginTextureMode(target);
+  DrawRectangleRec(box, WHITE);  // background
+  DrawRectangleLinesEx(box, 1.0f, BLACK); // optional border
+
+  // Draw text lines
+  for (int i = 0; i < lineCount; i++) {
+    int drawY = baseY + boxPadding + i * lineHeight;
+    DrawTextEx(font, lines[i], (Vector2){baseX + boxPadding, drawY}, 20, 0, BLACK);
+  }
+  EndTextureMode();
 }

@@ -145,7 +145,7 @@ int main(void) {
     HandleInventoryItemClicks(inventoryItems, &inventory.itemCount, &inventory,
                               virtualMouse, &currentItem);
     HandleOtherClicks(inventoryItems, &inventory.itemCount, &currentItem);
-    DrawDescription(hoveredDescription, font, target);
+    DrawDescription(hoveredDescription, font, target, virtualMouse);
     PresentToScreen(target, scale, GAME_WIDTH, GAME_HEIGHT);
   }
   for (int i = 0; i < room.personCount; i++)
