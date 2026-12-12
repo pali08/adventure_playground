@@ -136,7 +136,19 @@ int main(void) {
                               virtualMouse, &currentItem);
     HandleOtherClicks(inventoryItems, &inventory.itemCount, &currentItem);
     DrawDescription(hoveredDescription, font, target, virtualMouse);
-    DrawCurrentMessage("asdfafd65g46sfg46sdf54g6dsf54g6df54g6d5f4g6sd5f4g6dsf4g65d4f5g64dsf6g456df5g46sdf54g6sd5f4g6sd5f4g6sdf45g6sdf4g6dsf4gdsfg6sdfg4sdf6g4d6s4g6sdf4g6sdf4g6dsf4g6sdf4g65sdf54g56sdf4g6sd54fg6s5d4fg65sdf4g654dfg654sdfgrdlskgjdflkgjdlskfjgldkfjglkdsjflkdfjglkdsjfglksdjfglkdsjfglksdjfglksdjfgfsdfhfdhfdghdfhfh", font, target);
+    DrawCurrentMessage(
+        "V městečku Bahno bylo nalezeno tělo rozsekané na kusy. Podle toho, "
+        "jak je zmasakrované to vypadá, že to možná ani neudělal člověk. K "
+        "vyšetřování jsi byl přivolán ty, Pepík Novák, jakožto zkušený "
+        "vyšetřovatel. Pokud nevíš, jak se hra ovládá, mrkni \"Ovládání\" v "
+        "hlavním menu. Hodně štěstí"
+        "V městečku Bahno bylo nalezeno tělo rozsekané na kusy. Podle toho, "
+        "jak je zmasakrované to vypadá, že to možná ani neudělal člověk. K "
+        "vyšetřování jsi byl přivolán ty, Pepík Novák, jakožto zkušený "
+        "vyšetřovatel. Pokud nevíš, jak se hra ovládá, mrkni \"Ovládání\" v "
+        "hlavním menu. Hodně štěstí",
+        font, target);
+
     BeginTextureMode(target);
     if (useCustomCursor && cursorTexture.id != 0) {
       DrawTexture(cursorTexture,

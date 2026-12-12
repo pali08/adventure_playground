@@ -252,71 +252,105 @@ void DrawDescription(char *hoveredDescription, Font font,
 }
 
 void DrawCurrentMessage(char *text, Font font, RenderTexture2D target) {
-   if (!text || !text[0] || !target.texture.id)
+  if (!text || !text[0] || !target.texture.id)
     return;
 
-  const int lineHeight = 24;
+  const int fontSize = 20;
+  const float spacing = 0.0f;
+  const int lineHeight = (int)MeasureTextEx(font, "M", fontSize, spacing).y;
   const int maxLines = 8;
-  const int lineHeightWithSpacing = lineHeight;
+  const int padding = 5;
+  const int maxLineWidth = GAME_WIDTH - 2 * padding;
 
-  // Split text into lines, wrapping at word boundaries to fit within GAME_WIDTH
+  // Step 1: Split into wrapped lines
   char lines[maxLines][256];
   int lineCount = 0;
-  int currentLineStart = 0;
   int textLen = strlen(text);
 
-  while (currentLineStart < textLen && lineCount < maxLines) {
-    int end = currentLineStart;
-    int spacePos = -1;
+  int startPos = 0;
+  while (startPos < textLen && lineCount < maxLines) {
+    int endPos = startPos;
+    int lastSpace = -1;
 
-    // Find the furthest word that fits within line width
-    while (end < textLen && text[end] != '\n') {
-      if (text[end] == ' ' || text[end] == '\t') {
-        spacePos = end;
+    while (endPos < textLen && text[endPos] != '\n') {
+      if (text[endPos] == ' ' || text[endPos] == '\t') {
+        lastSpace = endPos;
       }
 
-      // Extract substring from currentLineStart to end
-      char testStr[256];
-      int testLen = end - currentLineStart;
-      if (testLen >= 256) testLen = 255;
-      strncpy(testStr, &text[currentLineStart], testLen);
-      testStr[testLen] = '\0';
+      char temp[256];
+      int len = endPos - startPos;
+      if (len >= 256) len = 255;
+      strncpy(temp, &text[startPos], len);
+      temp[len] = '\0';
 
-      int width = MeasureTextEx(font, testStr, 20, 0.0f).x;
-      if (width > GAME_WIDTH) {
-        // Backtrack to previous space if possible
-        if (spacePos >= currentLineStart) {
-          end = spacePos;
+      int width = MeasureTextEx(font, temp, fontSize, spacing).x;
+      if (width > maxLineWidth) {
+        if (lastSpace >= startPos) {
+          endPos = lastSpace;
         }
         break;
       }
-      end++;
+      endPos++;
     }
 
-    // Capture line
-    int lineLen = end - currentLineStart;
+    // Copy line
+    int lineLen = endPos - startPos;
     if (lineLen >= 256) lineLen = 255;
-    strncpy(lines[lineCount], &text[currentLineStart], lineLen);
+    strncpy(lines[lineCount], &text[startPos], lineLen);
     lines[lineCount][lineLen] = '\0';
 
-    // Skip trailing newline
-    if (end < textLen && text[end] == '\n') {
-      end++;
+    // Skip newline
+    if (endPos < textLen && text[endPos] == '\n') {
+      endPos++;
     }
-
-    currentLineStart = end;
+    startPos = endPos;
     lineCount++;
   }
 
-  // Center vertically: total height = lineCount * lineHeightWithSpacing
-  int totalHeight = lineCount * lineHeightWithSpacing;
-  int startY = (GAME_HEIGHT - totalHeight) / 2;
-
-  // Draw all lines
-  BeginTextureMode(target);
+  // Step 2: Measure max line width
+  int maxWidth = 0;
   for (int i = 0; i < lineCount; i++) {
-    Vector2 pos = {0.0f, startY + i * lineHeightWithSpacing};
-    DrawTextEx(font, lines[i], pos, 20, 0.0f, BLACK);
+    int w = MeasureTextEx(font, lines[i], fontSize, spacing).x;
+    if (w > maxWidth) maxWidth = w;
   }
+
+  // Ensure width ≤ GAME_WIDTH (in case even one line is too long)
+  if (maxWidth > GAME_WIDTH) maxWidth = GAME_WIDTH;
+
+  int boxWidth = maxWidth + 2 * padding;
+  int boxHeight = lineCount * lineHeight + 2 * padding;
+
+  // Step 3: Center vertically; horizontal: start at x = padding
+  int startY = (GAME_HEIGHT - boxHeight) / 2;
+  int startX = padding;  // left-aligned, starting at x = padding
+
+  // Clamp vertical position
+  if (startY < padding) startY = padding;
+  if (startY + boxHeight > GAME_HEIGHT - padding)
+    startY = GAME_HEIGHT - padding - boxHeight;
+
+  // Step 4: Draw background + text
+  BeginTextureMode(target);
+
+  // Background rectangle
+  Rectangle bgRect = {
+      (float)startX - padding,
+      (float)startY - padding,
+      (float)boxWidth,
+      (float)boxHeight
+  };
+  DrawRectangleRec(bgRect, WHITE);
+  // Optional: subtle border (uncomment if needed)
+  // DrawRectangleLinesEx(bgRect, 1.0f, BLACK);
+
+  // Draw text lines
+  for (int i = 0; i < lineCount; i++) {
+    Vector2 pos = {
+        (float)startX,
+        (float)(startY + padding + i * lineHeight)
+    };
+    DrawTextEx(font, lines[i], pos, fontSize, spacing, BLACK);
+  }
+
   EndTextureMode();
 }
