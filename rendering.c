@@ -184,12 +184,14 @@ void PresentToScreen(RenderTexture2D target, float scale, int gameWidth,
   EndDrawing();
 }
 
-void DrawDescription(char *hoveredDescription, Font font, RenderTexture2D target, Vector2 cursor) {
-  if (!hoveredDescription || !hoveredDescription[0]) return;
+void DrawDescription(char *hoveredDescription, Font font,
+                     RenderTexture2D target, Vector2 cursor) {
+  if (!hoveredDescription || !hoveredDescription[0])
+    return;
 
   const int margin = 12;
-  const int lineHeight = 24;  // ~20 font size + padding
-  const int boxPadding = 6;
+  const int lineHeight = 24; // ~20 font size + padding
+  const int boxPadding = 3;
 
   // Split into lines manually
   char lines[8][256];
@@ -205,39 +207,45 @@ void DrawDescription(char *hoveredDescription, Font font, RenderTexture2D target
   // Measure max width
   int maxWidth = 0;
   for (int i = 0; i < lineCount; i++) {
-    int w = MeasureText(lines[i], 20);
-    if (w > maxWidth) maxWidth = w;
+    int w = MeasureTextEx(font, lines[i], 20, 0.0f).x;
+    if (w > maxWidth)
+      maxWidth = w;
   }
 
   int boxW = maxWidth + 2 * boxPadding;
   int boxH = lineCount * lineHeight + 2 * boxPadding;
 
   // X: right of cursor if cursor < half screen, else left of cursor
-  int baseX = (int)cursor.x + (cursor.x < GAME_WIDTH / 2 ? margin : -boxW - margin);
+  int baseX =
+      (int)cursor.x + (cursor.x < GAME_WIDTH / 2 ? margin : -boxW - margin);
   int baseY = (int)cursor.y - boxH - margin; // above cursor
 
   // Clamp to screen bounds
-  if (baseX < margin) baseX = margin;
-  if (baseX + boxW > GAME_WIDTH - margin) baseX = GAME_WIDTH - margin - boxW;
-  if (baseY < margin) baseY = margin;
-  if (baseY + boxH > GAME_HEIGHT - margin) baseY = GAME_HEIGHT - margin - boxH;
+  if (baseX < margin)
+    baseX = margin;
+  if (baseX + boxW > GAME_WIDTH - margin)
+    baseX = GAME_WIDTH - margin - boxW;
+  if (baseY < margin)
+    baseY = margin;
+  if (baseY + boxH > GAME_HEIGHT - margin)
+    baseY = GAME_HEIGHT - margin - boxH;
 
   // Background box
-  Rectangle box = {
-    (float)baseX - boxPadding,
-    (float)baseY - boxPadding,
-    (float)boxW,
-    (float)boxH
-  };
+  Rectangle box = {(float)baseX - boxPadding, (float)baseY - boxPadding,
+                   (float)boxW, (float)boxH};
 
   BeginTextureMode(target);
-  DrawRectangleRec(box, WHITE);  // background
-  DrawRectangleLinesEx(box, 1.0f, BLACK); // optional border
+  DrawRectangleRec(box, WHITE); // background
+  DrawRectangleRec((Rectangle){(float)baseX - boxPadding + (float)boxW,
+                               (float)baseY - boxPadding, 5.0, (float)boxH},
+                   WHITE);
+  // DrawRectangleLinesEx(box, 1.0f, BLACK); // optional border
 
   // Draw text lines
   for (int i = 0; i < lineCount; i++) {
     int drawY = baseY + boxPadding + i * lineHeight;
-    DrawTextEx(font, lines[i], (Vector2){baseX + boxPadding, drawY}, 20, 0, BLACK);
+    DrawTextEx(font, lines[i], (Vector2){baseX + boxPadding, drawY}, 20, 0,
+               BLACK);
   }
   EndTextureMode();
 }
