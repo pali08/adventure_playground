@@ -2,6 +2,7 @@
 #include "raylib.h"
 #include <math.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 void DrawItemsToRenderTexture(RenderTexture2D target, const Item *items,
@@ -246,6 +247,76 @@ void DrawDescription(char *hoveredDescription, Font font,
     int drawY = baseY + boxPadding + i * lineHeight;
     DrawTextEx(font, lines[i], (Vector2){baseX + boxPadding, drawY}, 20, 0,
                BLACK);
+  }
+  EndTextureMode();
+}
+
+void DrawCurrentMessage(char *text, Font font, RenderTexture2D target) {
+   if (!text || !text[0] || !target.texture.id)
+    return;
+
+  const int lineHeight = 24;
+  const int maxLines = 8;
+  const int lineHeightWithSpacing = lineHeight;
+
+  // Split text into lines, wrapping at word boundaries to fit within GAME_WIDTH
+  char lines[maxLines][256];
+  int lineCount = 0;
+  int currentLineStart = 0;
+  int textLen = strlen(text);
+
+  while (currentLineStart < textLen && lineCount < maxLines) {
+    int end = currentLineStart;
+    int spacePos = -1;
+
+    // Find the furthest word that fits within line width
+    while (end < textLen && text[end] != '\n') {
+      if (text[end] == ' ' || text[end] == '\t') {
+        spacePos = end;
+      }
+
+      // Extract substring from currentLineStart to end
+      char testStr[256];
+      int testLen = end - currentLineStart;
+      if (testLen >= 256) testLen = 255;
+      strncpy(testStr, &text[currentLineStart], testLen);
+      testStr[testLen] = '\0';
+
+      int width = MeasureTextEx(font, testStr, 20, 0.0f).x;
+      if (width > GAME_WIDTH) {
+        // Backtrack to previous space if possible
+        if (spacePos >= currentLineStart) {
+          end = spacePos;
+        }
+        break;
+      }
+      end++;
+    }
+
+    // Capture line
+    int lineLen = end - currentLineStart;
+    if (lineLen >= 256) lineLen = 255;
+    strncpy(lines[lineCount], &text[currentLineStart], lineLen);
+    lines[lineCount][lineLen] = '\0';
+
+    // Skip trailing newline
+    if (end < textLen && text[end] == '\n') {
+      end++;
+    }
+
+    currentLineStart = end;
+    lineCount++;
+  }
+
+  // Center vertically: total height = lineCount * lineHeightWithSpacing
+  int totalHeight = lineCount * lineHeightWithSpacing;
+  int startY = (GAME_HEIGHT - totalHeight) / 2;
+
+  // Draw all lines
+  BeginTextureMode(target);
+  for (int i = 0; i < lineCount; i++) {
+    Vector2 pos = {0.0f, startY + i * lineHeightWithSpacing};
+    DrawTextEx(font, lines[i], pos, 20, 0.0f, BLACK);
   }
   EndTextureMode();
 }

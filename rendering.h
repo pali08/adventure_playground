@@ -25,5 +25,6 @@ void PresentToScreen(RenderTexture2D target, float scale, int gameWidth,
                      int gameHeight);
 void DrawDescription(char *hoveredDescription, Font font,
                      RenderTexture2D target, Vector2 cursor);
+void DrawCurrentMessage(char *text, Font font, RenderTexture2D target);
 
 #endif // RENDERING_H

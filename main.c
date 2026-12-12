@@ -88,7 +88,6 @@ int main(void) {
     bool cursorChanged = false;
     hoveredDescription[0] = '\0';
 
-
     float scale = CalculateScaleFactor();
     Vector2 virtualMouse = CalculateVirtualMouse(scale);
 
@@ -126,15 +125,6 @@ int main(void) {
     if (!cursorChanged) {
       SetCursor("cursor_indexfinger.png", &cursorTexture, &useCustomCursor);
     }
-    BeginTextureMode(target);
-
-    // ✅ Draw custom cursor LAST — on top of everything
-    if (useCustomCursor && cursorTexture.id != 0) {
-      DrawTexture(cursorTexture,
-                  (int)(virtualMouse.x - cursorTexture.width / 2.0f),
-                  (int)(virtualMouse.y - cursorTexture.height / 2.0f), WHITE);
-    }
-    EndTextureMode();
 
     // Click handling — no indices passed
     HandleItemClicks(items, persons, &room, &background, &room.itemCount,
@@ -146,6 +136,14 @@ int main(void) {
                               virtualMouse, &currentItem);
     HandleOtherClicks(inventoryItems, &inventory.itemCount, &currentItem);
     DrawDescription(hoveredDescription, font, target, virtualMouse);
+    DrawCurrentMessage("asdfafd65g46sfg46sdf54g6dsf54g6df54g6d5f4g6sd5f4g6dsf4g65d4f5g64dsf6g456df5g46sdf54g6sd5f4g6sd5f4g6sdf45g6sdf4g6dsf4gdsfg6sdfg4sdf6g4d6s4g6sdf4g6sdf4g6dsf4g6sdf4g65sdf54g56sdf4g6sd54fg6s5d4fg65sdf4g654dfg654sdfgrdlskgjdflkgjdlskfjgldkfjglkdsjflkdfjglkdsjfglksdjfglkdsjfglksdjfglksdjfgfsdfhfdhfdghdfhfh", font, target);
+    BeginTextureMode(target);
+    if (useCustomCursor && cursorTexture.id != 0) {
+      DrawTexture(cursorTexture,
+                  (int)(virtualMouse.x - cursorTexture.width / 2.0f),
+                  (int)(virtualMouse.y - cursorTexture.height / 2.0f), WHITE);
+    }
+    EndTextureMode();
     PresentToScreen(target, scale, GAME_WIDTH, GAME_HEIGHT);
   }
   for (int i = 0; i < room.personCount; i++)
