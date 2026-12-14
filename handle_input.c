@@ -161,6 +161,87 @@ void HandlePersonClicks(const Person *persons, int personCount,
   }
 }
 
+static bool IsMouseOverInventoryItem(int itemIndex, Item *items,
+                                     Inventory *inventory, Vector2 virtualMouse,
+                                     int *outDrawW, int *outDrawH,
+                                     Image *outImage, int *outPx, int *outPy) {
+
+  if (!inventory || itemIndex < 0 ||
+      itemIndex >= inventory->columns * inventory->rows)
+    return false;
+
+  const Animation *anim = &items[itemIndex].anim;
+  if (!anim->active || anim->frames.animFrameCount == 0)
+    return false;
+
+  int idx = anim->animIndex;
+  if (idx < 0 || idx >= anim->frames.animFrameCount)
+    return false;
+
+  Vector2 size = anim->frames.animSizes[idx];
+  float w = (float)size.x;
+  float h = (float)size.y;
+
+  int screenHeight = GAME_HEIGHT;
+  int screenWidth = GAME_WIDTH;
+  int cellSize = screenHeight / 10;
+  int inventoryWidth = inventory->columns * cellSize;
+  int offsetX = (screenWidth - inventoryWidth) / 2;
+  int offsetY = INVENTORY_GRID_TOP_OFFSET;
+  const int maxDrawSize =
+      cellSize - INVENTORY_GRID_THICKNESS - INVENTORY_GRID_ITEM_PADDING;
+
+  float scale = 1.0f;
+  if (w > maxDrawSize || h > maxDrawSize) {
+    float scaleX = (float)maxDrawSize / w;
+    float scaleY = (float)maxDrawSize / h;
+    scale = fminf(scaleX, scaleY);
+  }
+
+  int drawW = (int)(w * scale);
+  int drawH = (int)(h * scale);
+
+  int row = itemIndex / inventory->columns;
+  int col = itemIndex % inventory->columns;
+  int cellX = offsetX + col * cellSize;
+  int cellY = offsetY + row * cellSize;
+
+  int cellCenterX = cellX + (cellSize - drawW) / 2;
+  int cellCenterY = cellY + (cellSize - drawH) / 2;
+
+  if (virtualMouse.x < cellCenterX || virtualMouse.x >= cellCenterX + drawW ||
+      virtualMouse.y < cellCenterY || virtualMouse.y >= cellCenterY + drawH) {
+    return false;
+  }
+
+  float dx = virtualMouse.x - cellCenterX;
+  float dy = virtualMouse.y - cellCenterY;
+
+  Image img = anim->frames.animImages[idx];
+  float srcX = dx * (float)img.width / drawW;
+  float srcY = dy * (float)img.height / drawH;
+
+  int px = (int)srcX;
+  int py = (int)srcY;
+
+  if (px < 0 || px >= img.width || py < 0 || py >= img.height) {
+    return false;
+  }
+
+  if (outDrawW)
+    *outDrawW = drawW;
+  if (outDrawH)
+    *outDrawH = drawH;
+  if (outImage)
+    *outImage = img;
+  if (outPx)
+    *outPx = px;
+  if (outPy)
+    *outPy = py;
+
+  return true;
+}
+
 void HandleInventoryItemClicks(Item *items, int *itemCount,
                                Inventory *inventory, Vector2 virtualMouse,
                                Item *currentItem) {
@@ -169,86 +250,30 @@ void HandleInventoryItemClicks(Item *items, int *itemCount,
       !inventory)
     return;
 
-  // Use GAME_WIDTH/GAME_HEIGHT (virtual space), NOT GetScreenWidth()
-  int screenHeight = GAME_HEIGHT;
-  int screenWidth = GAME_WIDTH;
-  int cellSize = screenHeight / 10;
-  int gridHeight = inventory->rows * cellSize;
-  int inventoryWidth = inventory->columns * cellSize;
-  int offsetX = (screenWidth - inventoryWidth) / 2;
-  int offsetY = INVENTORY_GRID_TOP_OFFSET;
-  const int maxDrawSize =
-      cellSize - INVENTORY_GRID_THICKNESS - INVENTORY_GRID_ITEM_PADDING;
-
-  int clickedIndex = -1;
-
   for (int i = 0; i < *itemCount; i++) {
-    const Animation *anim = &items[i].anim;
-    if (!anim->active || anim->frames.animFrameCount == 0)
+    Image img;
+    int px, py, drawW, drawH;
+    if (!IsMouseOverInventoryItem(i, items, inventory, virtualMouse, &drawW,
+                                  &drawH, &img, &px, &py)) {
       continue;
-
-    int idx = anim->animIndex;
-    if (idx < 0 || idx >= anim->frames.animFrameCount)
-      continue;
-
-    // Compute dest rect same as DrawInventoryToRenderTexture()
-    Vector2 size = anim->frames.animSizes[idx];
-    float w = (float)size.x;
-    float h = (float)size.y;
-    float scale = 1.0f;
-    if (w > maxDrawSize || h > maxDrawSize) {
-      float scaleX = (float)maxDrawSize / w;
-      float scaleY = (float)maxDrawSize / h;
-      scale = fminf(scaleX, scaleY);
     }
 
-    int drawW = (int)(w * scale);
-    int drawH = (int)(h * scale);
+    uint8_t *pixels = (uint8_t *)img.data;
+    uint8_t alpha = pixels[(py * img.width + px) * 4 + 3];
+    if (alpha <= 128)
+      continue;
 
-    int row = i / inventory->columns;
-    int col = i % inventory->columns;
-    int cellX = offsetX + col * cellSize;
-    int cellY = offsetY + row * cellSize;
+    TraceLog(LOG_INFO, "click on invitem %d", i);
 
-    // Center item inside cell (matching DrawInventoryToRenderTexture)
-    int cellCenterX = cellX + (cellSize - drawW) / 2;
-    int cellCenterY = cellY + (cellSize - drawH) / 2;
+    if (currentItem->name[0] == '\0' &&
+        IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
+      TakeItemFromInventory(items, itemCount, i, currentItem);
+      return;
+    }
 
-    if (virtualMouse.x >= cellCenterX && virtualMouse.x < cellCenterX + drawW &&
-        virtualMouse.y >= cellCenterY && virtualMouse.y < cellCenterY + drawH) {
-
-      // Hit inside bounding box — now check alpha in texture space
-      float dx = virtualMouse.x - cellCenterX;
-      float dy = virtualMouse.y - cellCenterY;
-
-      Image img = anim->frames.animImages[idx];
-      float srcX = dx * (float)img.width / drawW;
-      float srcY = dy * (float)img.height / drawH;
-
-      int px = (int)srcX;
-      int py = (int)srcY;
-
-      if (px >= 0 && px < img.width && py >= 0 && py < img.height) {
-        uint8_t *pixels = (uint8_t *)img.data;
-        uint8_t alpha = pixels[(py * img.width + px) * 4 + 3];
-        if (alpha > 128) {
-          clickedIndex = i;
-          TraceLog(LOG_INFO, "click on invitem");
-
-          // STEP 1: If currentItem is empty, take the item (only this!)
-          if (currentItem->name[0] == '\0' &&
-              IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
-            TakeItemFromInventory(items, itemCount, i, currentItem);
-            return; // ← use `return` to exit early (not `continue`)
-          }
-
-          // STEP 2: Only if currentItem is held, try combine
-          if (currentItem->name[0] != '\0') {
-            CombineItemsInInventory(items, itemCount, inventory, virtualMouse,
-                                    currentItem, i);
-          }
-        }
-      }
+    if (currentItem->name[0] != '\0') {
+      CombineItemsInInventory(items, itemCount, inventory, virtualMouse,
+                              currentItem, i);
     }
   }
 }
@@ -436,75 +461,39 @@ bool HandleInventoryItemHover(Item *items, int itemCount, Vector2 virtualMouse,
   if (!inventory || !items || itemCount <= 0)
     return false;
 
-  int screenHeight = GAME_HEIGHT;
-  int screenWidth = GAME_WIDTH;
-  int cellSize = screenHeight / 10;
-  int inventoryWidth = inventory->columns * cellSize;
-  int offsetX = (screenWidth - inventoryWidth) / 2;
-  int offsetY = INVENTORY_GRID_TOP_OFFSET;
-  const int maxDrawSize =
-      cellSize - INVENTORY_GRID_THICKNESS - INVENTORY_GRID_ITEM_PADDING;
-
   for (int i = 0; i < itemCount; i++) {
-    const Animation *anim = &items[i].anim;
-    if (!anim->active || anim->frames.animFrameCount == 0)
+    Image img;
+    int px, py, drawW, drawH;
+    if (!IsMouseOverInventoryItem(i, items, inventory, virtualMouse, &drawW,
+                                  &drawH, &img, &px, &py)) {
       continue;
-
-    int idx = anim->animIndex;
-    if (idx < 0 || idx >= anim->frames.animFrameCount)
-      continue;
-
-    Vector2 size = anim->frames.animSizes[idx];
-    float w = (float)size.x;
-    float h = (float)size.y;
-    float scale = 1.0f;
-    if (w > maxDrawSize || h > maxDrawSize) {
-      float scaleX = (float)maxDrawSize / w;
-      float scaleY = (float)maxDrawSize / h;
-      scale = fminf(scaleX, scaleY);
     }
 
-    int drawW = (int)(w * scale);
-    int drawH = (int)(h * scale);
+    uint8_t *pixels = (uint8_t *)img.data;
+    uint8_t alpha = pixels[(py * img.width + px) * 4 + 3];
+    if (alpha <= 128)
+      continue;
 
-    int row = i / inventory->columns;
-    int col = i % inventory->columns;
-    int cellX = offsetX + col * cellSize;
-    int cellY = offsetY + row * cellSize;
+    // ✅ Hit confirmed!
+    if (descriptionBuffer && bufferSize > 0) {
+      strncpy(descriptionBuffer, items[i].description, bufferSize - 1);
+      descriptionBuffer[bufferSize - 1] = '\0';
+    }
 
-    int cellCenterX = cellX + (cellSize - drawW) / 2;
-    int cellCenterY = cellY + (cellSize - drawH) / 2;
-
-    if (virtualMouse.x >= cellCenterX && virtualMouse.x < cellCenterX + drawW &&
-        virtualMouse.y >= cellCenterY && virtualMouse.y < cellCenterY + drawH) {
-
-      // ✅ Fill description ONLY ON HIT
-      if (descriptionBuffer && bufferSize > 0) {
-        strncpy(descriptionBuffer, items[i].description, bufferSize - 1);
-        descriptionBuffer[bufferSize - 1] = '\0';
+    // Combinable cursor priority (same as before)
+    if (currentItem->name[0] != '\0') {
+      const Item *hovered = &items[i];
+      bool A_matches_B =
+          currentItem->combinable_with[0] &&
+          strcmp(currentItem->combinable_with, hovered->name) == 0;
+      bool B_matches_A =
+          hovered->combinable_with[0] &&
+          strcmp(hovered->combinable_with, currentItem->name) == 0;
+      if (A_matches_B || B_matches_A) {
+        SetCursor("combine.png", cursorTexture, useCursor);
+        return true;
       }
-
-      // Also check combinable cursor (existing logic)
-      if (currentItem->name[0] != '\0') {
-        const Item *hovered = &items[i];
-
-        bool A_matches_B =
-            currentItem->combinable_with[0] &&
-            strcmp(currentItem->combinable_with, hovered->name) == 0;
-        bool B_matches_A =
-            hovered->combinable_with[0] &&
-            strcmp(hovered->combinable_with, currentItem->name) == 0;
-
-        if (A_matches_B || B_matches_A) {
-          SetCursor("combine.png", cursorTexture, useCursor);
-          return true;
-        }
-      }
-
-      return true; // hit detected
     }
   }
-
-  // ✅ DO NOT clear description buffer here — let the caller (main.c) decide
-  return false;
+  return false; // ✅ just hit detected → stop (do NOT clear buffer)
 }
