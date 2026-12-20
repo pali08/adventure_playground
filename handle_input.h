@@ -17,7 +17,7 @@ void HandleInventoryItemClicks(const Item *items, int *itemCount,
                                Inventory *inventory, Vector2 virtualMouse,
                                Item *currentItem);
 void HandleOtherClicks(Item *inventoryItems, int *inventoryItemCount,
-                       Item *currentItem);
+                       Item *currentItem, bool *showCurrentMessage);
 void SetCursor(const char *cursorName, Texture2D *cursorTexture,
                bool *useCursor);
 bool HandleItemHover(Item *items, int itemCount, Vector2 virtualMouse,

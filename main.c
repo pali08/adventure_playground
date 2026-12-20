@@ -35,6 +35,7 @@ int main(void) {
 
   int codepoints[256];
   int count = 0;
+  bool showCurrentMessage = true;
 
   for (int i = 0x20; i <= 0x17F; i++) {
     codepoints[count++] = i;
@@ -134,7 +135,7 @@ int main(void) {
     HandlePersonClicks(persons, room.personCount, virtualMouse);
     HandleInventoryItemClicks(inventoryItems, &inventory.itemCount, &inventory,
                               virtualMouse, &currentItem);
-    HandleOtherClicks(inventoryItems, &inventory.itemCount, &currentItem);
+    HandleOtherClicks(inventoryItems, &inventory.itemCount, &currentItem, &showCurrentMessage);
     DrawDescription(hoveredDescription, font, target, virtualMouse);
     DrawCurrentMessage(
         "V městečku Bahno bylo nalezeno tělo rozsekané na kusy. Podle toho, "
@@ -147,7 +148,7 @@ int main(void) {
         "vyšetřování jsi byl přivolán ty, Pepík Novák, jakožto zkušený "
         "vyšetřovatel. Pokud nevíš, jak se hra ovládá, mrkni \"Ovládání\" v "
         "hlavním menu. Hodně štěstí",
-        font, target);
+        font, target, &showCurrentMessage);
 
     BeginTextureMode(target);
     if (useCustomCursor && cursorTexture.id != 0) {

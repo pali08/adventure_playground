@@ -279,10 +279,14 @@ void HandleInventoryItemClicks(Item *items, int *itemCount,
 }
 
 void HandleOtherClicks(Item *inventoryItems, int *inventoryItemCount,
-                       Item *currentItem) {
+                       Item *currentItem, bool *showCurrentMessage) {
   if (*currentItem->name != 0 && IsMouseButtonPressed(MOUSE_RIGHT_BUTTON)) {
     ReturnItemToInventory(inventoryItems, inventoryItemCount,
                           MAX_INVENTORY_ITEMS, currentItem);
+  }
+  if (*showCurrentMessage && (IsMouseButtonPressed(MOUSE_LEFT_BUTTON) ||
+                             IsMouseButtonPressed(MOUSE_RIGHT_BUTTON))) {
+    *showCurrentMessage = false;
   }
 }
 
@@ -400,7 +404,7 @@ bool HandleItemHover(Item *items, int itemCount, Vector2 virtualMouse,
   } else if (strncmp(item->type, "switchable", 10) == 0) {
     SetCursor("switch_cursor.png", cursorTexture, useCursor);
   } else if (strncmp(item->type, "readable", 8) == 0) {
-    SetCursor("mag_cglass.png", cursorTexture, useCursor);
+    SetCursor("cursor_mag_glass.png", cursorTexture, useCursor);
   } else {
     SetCursor("cursor_indexfinger.png", cursorTexture, useCursor);
   }

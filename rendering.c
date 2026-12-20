@@ -251,9 +251,13 @@ void DrawDescription(char *hoveredDescription, Font font,
   EndTextureMode();
 }
 
-void DrawCurrentMessage(char *text, Font font, RenderTexture2D target) {
+void DrawCurrentMessage(char *text, Font font, RenderTexture2D target,
+                        bool *showCurrentMessage) {
   if (!text || !text[0] || !target.texture.id)
     return;
+  if (!*showCurrentMessage) {
+    return;
+  }
 
   const int fontSize = 20;
   const float spacing = 0.0f;
@@ -279,7 +283,8 @@ void DrawCurrentMessage(char *text, Font font, RenderTexture2D target) {
 
       char temp[256];
       int len = endPos - startPos;
-      if (len >= 256) len = 255;
+      if (len >= 256)
+        len = 255;
       strncpy(temp, &text[startPos], len);
       temp[len] = '\0';
 
@@ -295,7 +300,8 @@ void DrawCurrentMessage(char *text, Font font, RenderTexture2D target) {
 
     // Copy line
     int lineLen = endPos - startPos;
-    if (lineLen >= 256) lineLen = 255;
+    if (lineLen >= 256)
+      lineLen = 255;
     strncpy(lines[lineCount], &text[startPos], lineLen);
     lines[lineCount][lineLen] = '\0';
 
@@ -311,21 +317,24 @@ void DrawCurrentMessage(char *text, Font font, RenderTexture2D target) {
   int maxWidth = 0;
   for (int i = 0; i < lineCount; i++) {
     int w = MeasureTextEx(font, lines[i], fontSize, spacing).x;
-    if (w > maxWidth) maxWidth = w;
+    if (w > maxWidth)
+      maxWidth = w;
   }
 
   // Ensure width ≤ GAME_WIDTH (in case even one line is too long)
-  if (maxWidth > GAME_WIDTH) maxWidth = GAME_WIDTH;
+  if (maxWidth > GAME_WIDTH)
+    maxWidth = GAME_WIDTH;
 
   int boxWidth = maxWidth + 2 * padding;
   int boxHeight = lineCount * lineHeight + 2 * padding;
 
   // Step 3: Center vertically; horizontal: start at x = padding
   int startY = (GAME_HEIGHT - boxHeight) / 2;
-  int startX = padding;  // left-aligned, starting at x = padding
+  int startX = padding; // left-aligned, starting at x = padding
 
   // Clamp vertical position
-  if (startY < padding) startY = padding;
+  if (startY < padding)
+    startY = padding;
   if (startY + boxHeight > GAME_HEIGHT - padding)
     startY = GAME_HEIGHT - padding - boxHeight;
 
@@ -333,22 +342,15 @@ void DrawCurrentMessage(char *text, Font font, RenderTexture2D target) {
   BeginTextureMode(target);
 
   // Background rectangle
-  Rectangle bgRect = {
-      (float)startX - padding,
-      (float)startY - padding,
-      (float)boxWidth,
-      (float)boxHeight
-  };
+  Rectangle bgRect = {(float)startX - padding, (float)startY - padding,
+                      (float)boxWidth, (float)boxHeight};
   DrawRectangleRec(bgRect, WHITE);
   // Optional: subtle border (uncomment if needed)
   // DrawRectangleLinesEx(bgRect, 1.0f, BLACK);
 
   // Draw text lines
   for (int i = 0; i < lineCount; i++) {
-    Vector2 pos = {
-        (float)startX,
-        (float)(startY + padding + i * lineHeight)
-    };
+    Vector2 pos = {(float)startX, (float)(startY + padding + i * lineHeight)};
     DrawTextEx(font, lines[i], pos, fontSize, spacing, BLACK);
   }
 
